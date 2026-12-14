@@ -1,0 +1,25 @@
+# Standard .gitignore entries
+
+# Node.js
+node_modules/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Build artifacts
+build/
+out/
+dist/
+
+# OS-specific files
+.DS_Store
+
+# Python
+__pycache__/
+
+# Package lock files
+package-lock.json
+
+# Add more entries as needed for your project
