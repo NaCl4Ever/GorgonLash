@@ -314,7 +314,10 @@ export function createRewardOverlay(
         return;
       }
 
-      const score: PresentationScore = getPresentationForPerks(state.perks);
+      const score: PresentationScore = getPresentationForPerks(
+        state.perks,
+        state.debugScoreShift
+      );
       const outfitKey = Object.entries(state.outfit)
         .map(([slot, item]) => `${slot}:${item}`)
         .join('|');

@@ -43,6 +43,14 @@ export const vestmentsCopy: ThemeCopy = {
   removeLabel: 'Remove',
   emptySlotLabel: 'Empty',
   coveredLabel: 'covered',
+  debugTitle: 'DEBUG MODE',
+  debugHint:
+    '` / F2 toggles debug · Esc closes · Changes apply live to this run',
+  debugScoreLabel: 'PRESENTATION',
+  debugClothingLabel: 'Clothing',
+  debugPerksLabel: 'Perks',
+  debugResetLabel: 'Reset Modifier',
+  debugModifierLabel: 'Modifier',
 };
 
 export const vestmentsPalette: ThemePalette = {

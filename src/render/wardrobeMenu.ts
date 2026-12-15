@@ -258,7 +258,7 @@ export function createWardrobeMenu(
           ? copy.dollFeminineLabel
           : copy.dollMasculineLabel;
 
-      const score = getPresentationForPerks(state.perks);
+      const score = getPresentationForPerks(state.perks, state.debugScoreShift);
       const mascPercent = Math.round(score.mascPercent);
       const femPercent = Math.round(score.femPercent);
       progressText.text = `${copy.stageLabel} ${state.stage} / 9  ·  ${copy.levelLabel} ${state.level}`;

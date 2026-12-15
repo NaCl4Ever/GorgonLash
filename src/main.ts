@@ -12,11 +12,17 @@ import {
   choosePerk,
   chooseReward,
   createInitialState,
+  debugEquipItem,
   endRound,
   getPresentation,
   grantPerk,
+  resetDebugScoreShift,
+  setDebugOpen,
+  setDebugPerk,
+  setDebugScoreShift,
   snapshotGame,
   stepGame,
+  toggleDebug,
   toggleWardrobe,
   unequipSlot,
 } from './game/engine';
@@ -73,6 +79,12 @@ async function main(): Promise<void> {
     app = nextApp;
 
     const state = createInitialState(getStageLevel(1));
+    const debugRequested = new URLSearchParams(window.location.search).get(
+      'debug'
+    );
+    if (debugRequested === '1' || debugRequested === 'true') {
+      setDebugOpen(state, true);
+    }
     const scene = createGameScene(preloaded.theme, preloaded.assets, {
       onSelectReward: (itemId): void => {
         chooseReward(state, itemId);
@@ -91,6 +103,30 @@ async function main(): Promise<void> {
       },
       onCloseWardrobe: (): void => {
         state.wardrobeOpen = false;
+      },
+      onCloseDebug: (): void => {
+        setDebugOpen(state, false);
+        scene.sync(state);
+      },
+      onDebugEquip: (itemId): void => {
+        debugEquipItem(state, itemId);
+        scene.sync(state);
+      },
+      onDebugUnequip: (slot): void => {
+        unequipSlot(state, slot);
+        scene.sync(state);
+      },
+      onDebugScoreShift: (shift): void => {
+        setDebugScoreShift(state, shift);
+        scene.sync(state);
+      },
+      onDebugResetScoreShift: (): void => {
+        resetDebugScoreShift(state);
+        scene.sync(state);
+      },
+      onDebugTogglePerk: (perkId, enabled): void => {
+        setDebugPerk(state, perkId, enabled);
+        scene.sync(state);
       },
     });
     nextApp.stage.addChild(scene.root);
@@ -120,6 +156,18 @@ async function main(): Promise<void> {
     removeGameLoop = (): void => {
       nextApp.ticker.remove(update);
     };
+
+    const handleDebugShortcut = (event: KeyboardEvent): void => {
+      if (event.repeat) {
+        return;
+      }
+      if (event.code === 'Backquote' || event.code === 'F2') {
+        event.preventDefault();
+        toggleDebug(state);
+        scene.sync(state);
+      }
+    };
+    window.addEventListener('keydown', handleDebugShortcut);
 
     window.__gameDebug = {
       activeThemeId: preloaded.id,
@@ -164,12 +212,35 @@ async function main(): Promise<void> {
         scene.sync(state);
         return true;
       },
+      setDebugOpen: (open: boolean): void => {
+        setDebugOpen(state, open);
+        scene.sync(state);
+      },
+      setDebugScoreShift: (shift: number): void => {
+        setDebugScoreShift(state, shift);
+        scene.sync(state);
+      },
+      setDebugPerk: (perkId: string, enabled: boolean): boolean => {
+        if (!setDebugPerk(state, perkId, enabled)) {
+          return false;
+        }
+        scene.sync(state);
+        return true;
+      },
+      debugEquipItem: (itemId: string): boolean => {
+        if (!debugEquipItem(state, itemId)) {
+          return false;
+        }
+        scene.sync(state);
+        return true;
+      },
     };
 
     bootMessage.hidden = true;
     canvas.hidden = false;
 
     const cleanup = (): void => {
+      window.removeEventListener('keydown', handleDebugShortcut);
       removeGameLoop?.();
       input.destroy();
     };

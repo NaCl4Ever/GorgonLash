@@ -79,6 +79,8 @@ export interface GameState {
   rewardOffer: WardrobeItemId[];
   selectedRewardId: WardrobeItemId | null;
   wardrobeOpen: boolean;
+  debugOpen: boolean;
+  debugScoreShift: number;
   time: number;
   timeRemaining: number;
   roundOverTimer: number;
@@ -118,6 +120,8 @@ export interface GameSnapshot {
   rewardOffer: WardrobeItemId[];
   selectedRewardId: WardrobeItemId | null;
   wardrobeOpen: boolean;
+  debugOpen: boolean;
+  debugScoreShift: number;
   roundOverTimer: number;
   respawnCount: number;
   time: number;
@@ -132,6 +136,10 @@ export interface GameDebug {
   choosePerk(perkId: string): boolean;
   chooseReward(itemId: string): boolean;
   continueRound(): boolean;
+  setDebugOpen(open: boolean): void;
+  setDebugScoreShift(shift: number): void;
+  setDebugPerk(perkId: string, enabled: boolean): boolean;
+  debugEquipItem(itemId: string): boolean;
 }
 
 declare global {

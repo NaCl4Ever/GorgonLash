@@ -64,6 +64,13 @@ export interface ThemeCopy {
   removeLabel: string;
   emptySlotLabel: string;
   coveredLabel: string;
+  debugTitle: string;
+  debugHint: string;
+  debugScoreLabel: string;
+  debugClothingLabel: string;
+  debugPerksLabel: string;
+  debugResetLabel: string;
+  debugModifierLabel: string;
 }
 
 export interface TextStrokeToken {

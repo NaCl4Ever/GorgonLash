@@ -205,10 +205,10 @@ export function createPerkOverlay(
       card.name.text = perk.name;
       card.effect.text = effectText(perk, copy);
       card.description.text = perk.description;
-      const previewScore = getPresentationForPerks([
-        ...state.perks,
-        perk.id as PerkId,
-      ]);
+      const previewScore = getPresentationForPerks(
+        [...state.perks, perk.id as PerkId],
+        state.debugScoreShift
+      );
       const previewDoll = resolveDollStyle(state.dollStyle, previewScore);
       const dollLabel =
         previewDoll === 'feminine'

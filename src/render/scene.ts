@@ -3,13 +3,14 @@ import { PLAYER_HEIGHT, PLAYER_WIDTH } from '../game/constants';
 import type { PerkId } from '../game/perks';
 import { getStageLevel } from '../game/stages';
 import type { GameState, Level, Yarn } from '../game/types';
-import type { WardrobeItemId, BodyPart } from '../game/wardrobe';
+import type { WardrobeItemId, BodyPart, WardrobeSlot } from '../game/wardrobe';
 import type {
   CollectibleView,
   ThemeAssets,
   ThemeDefinition,
 } from '../themes/types';
 import { syncCollectibleView } from './collectible';
+import { createDebugOverlay } from './debugOverlay';
 import { createHudView } from './hud';
 import { createPerkOverlay } from './perkOverlay';
 import { createPlayerView } from './player';
@@ -44,6 +45,12 @@ export interface GameSceneActions {
   onToggleWardrobe(): void;
   onUnequip(slot: BodyPart): void;
   onCloseWardrobe(): void;
+  onCloseDebug(): void;
+  onDebugEquip(itemId: string): void;
+  onDebugUnequip(slot: WardrobeSlot): void;
+  onDebugScoreShift(shift: number): void;
+  onDebugResetScoreShift(): void;
+  onDebugTogglePerk(perkId: PerkId, enabled: boolean): void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -156,6 +163,17 @@ export function createGameScene(
     onSelectPerk: (perkId) => actions.onSelectPerk(perkId),
   });
   root.addChild(perkOverlay.container);
+
+  const debugOverlay = createDebugOverlay(theme.hud, theme.copy, playerArt, {
+    onClose: () => actions.onCloseDebug(),
+    onEquip: (itemId) => actions.onDebugEquip(itemId),
+    onUnequip: (slot) => actions.onDebugUnequip(slot),
+    onSetScoreShift: (shift) => actions.onDebugScoreShift(shift),
+    onResetScoreShift: () => actions.onDebugResetScoreShift(),
+    onTogglePerk: (perkId, enabled) =>
+      actions.onDebugTogglePerk(perkId, enabled),
+  });
+  root.addChild(debugOverlay.container);
 
   const particles: Particle[] = [];
   let currentStage = 0;
@@ -284,6 +302,7 @@ export function createGameScene(
       wardrobeMenu.update(state);
       rewardOverlay.update(state, currentLevel);
       perkOverlay.update(state);
+      debugOverlay.update(state);
     },
   };
 }

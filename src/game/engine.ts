@@ -47,6 +47,7 @@ import {
   STARTER_OUTFIT,
   cloneOutfit,
   equipWardrobeItem,
+  getWardrobeItem,
   isWardrobeItemIdEligible,
   resolveOutfit,
   unequipWardrobeItem,
@@ -267,11 +268,17 @@ function createPlayerState(level: Level): PlayerState {
 }
 
 export function getPresentation(state: GameState) {
-  return createPresentationScore(getPerkShiftSum(state.perks));
+  return createPresentationScore(
+    getPerkShiftSum(state.perks) + state.debugScoreShift
+  );
 }
 
 function refreshDollStyle(state: GameState): void {
-  state.dollStyle = getDollForPerks(state.dollStyle, state.perks);
+  state.dollStyle = getDollForPerks(
+    state.dollStyle,
+    state.perks,
+    state.debugScoreShift
+  );
 }
 
 function createPerkOffer(state: GameState, rng: RandomSource): void {
@@ -352,6 +359,8 @@ export function createInitialState(level: Level = getStageLevel(1)): GameState {
     rewardOffer: [],
     selectedRewardId: null,
     wardrobeOpen: false,
+    debugOpen: false,
+    debugScoreShift: 0,
     time: 0,
     timeRemaining: level.timeLimit,
     roundOverTimer: 0,
@@ -373,6 +382,7 @@ function resetStageState(state: GameState, nextStage: number): void {
   const perks = state.perks;
   const characterLevel = state.level;
   const dollStyle = state.dollStyle;
+  const debugScoreShift = state.debugScoreShift;
 
   state.player = createPlayerState(level);
   state.outfit = outfit;
@@ -389,6 +399,8 @@ function resetStageState(state: GameState, nextStage: number): void {
   state.rewardOffer = [];
   state.selectedRewardId = null;
   state.wardrobeOpen = false;
+  state.debugOpen = false;
+  state.debugScoreShift = debugScoreShift;
   state.time = 0;
   state.timeRemaining = level.timeLimit;
   state.roundOverTimer = 0;
@@ -520,6 +532,64 @@ export function toggleWardrobe(state: GameState): void {
   }
 }
 
+export function setDebugOpen(state: GameState, open: boolean): void {
+  state.debugOpen = open;
+  if (open) {
+    state.wardrobeOpen = false;
+  }
+}
+
+export function toggleDebug(state: GameState): void {
+  setDebugOpen(state, !state.debugOpen);
+}
+
+export function setDebugScoreShift(state: GameState, shift: number): void {
+  state.debugScoreShift = clamp(Math.round(shift), -100, 100);
+  refreshDollStyle(state);
+}
+
+export function resetDebugScoreShift(state: GameState): void {
+  state.debugScoreShift = 0;
+  refreshDollStyle(state);
+}
+
+export function setDebugPerk(
+  state: GameState,
+  perkId: string,
+  enabled: boolean
+): boolean {
+  const perk = getPerk(perkId);
+  if (!perk) {
+    return false;
+  }
+  const id = perk.id as PerkId;
+  const hasPerk = state.perks.includes(id);
+  if (enabled && !hasPerk) {
+    state.perks = [...state.perks, id];
+  } else if (!enabled && hasPerk) {
+    state.perks = state.perks.filter((selected) => selected !== id);
+  } else {
+    return true;
+  }
+  refreshDollStyle(state);
+  return true;
+}
+
+export function debugEquipItem(state: GameState, itemId: string): boolean {
+  const item = getWardrobeItem(itemId);
+  if (!item) {
+    return false;
+  }
+  let outfit = state.outfit;
+  if (item.slot === 'underUpper' && outfit.upperBody) {
+    outfit = unequipWardrobeItem(outfit, 'upperBody');
+  } else if (item.slot === 'underLower' && outfit.lowerBody) {
+    outfit = unequipWardrobeItem(outfit, 'lowerBody');
+  }
+  state.outfit = equipWardrobeItem(outfit, item.id);
+  return true;
+}
+
 export function stepGame(
   state: GameState,
   input: GameInput,
@@ -529,6 +599,13 @@ export function stepGame(
 ): void {
   state.time += dt;
   state.respawnFlashTimer = Math.max(0, state.respawnFlashTimer - dt);
+
+  if (state.debugOpen) {
+    if (input.cancel) {
+      state.debugOpen = false;
+    }
+    return;
+  }
 
   if (input.wardrobe && state.status === 'playing') {
     state.wardrobeOpen = !state.wardrobeOpen;
@@ -718,6 +795,8 @@ export function snapshotGame(
     rewardOffer: [...state.rewardOffer],
     selectedRewardId: state.selectedRewardId,
     wardrobeOpen: state.wardrobeOpen,
+    debugOpen: state.debugOpen,
+    debugScoreShift: state.debugScoreShift,
     roundOverTimer: state.roundOverTimer,
     respawnCount: state.respawnCount,
     time: state.time,

@@ -129,14 +129,19 @@ export function getPerkShiftSum(perkIds: readonly PerkId[]): number {
 }
 
 export function getPresentationForPerks(
-  perkIds: readonly PerkId[]
+  perkIds: readonly PerkId[],
+  extraShift: number = 0
 ): PresentationScore {
-  return createPresentationScore(getPerkShiftSum(perkIds));
+  return createPresentationScore(getPerkShiftSum(perkIds) + extraShift);
 }
 
 export function getDollForPerks(
   current: DollStyle,
-  perkIds: readonly PerkId[]
+  perkIds: readonly PerkId[],
+  extraShift: number = 0
 ): DollStyle {
-  return resolveDollStyle(current, getPresentationForPerks(perkIds));
+  return resolveDollStyle(
+    current,
+    getPresentationForPerks(perkIds, extraShift)
+  );
 }

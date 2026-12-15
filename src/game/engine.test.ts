@@ -16,10 +16,15 @@ import {
   choosePerk,
   chooseReward,
   createInitialState,
+  debugEquipItem,
   endRound,
   getPresentation,
   grantPerk,
+  resetDebugScoreShift,
   resetGame,
+  setDebugOpen,
+  setDebugPerk,
+  setDebugScoreShift,
   snapshotGame,
   stepGame,
   toggleWardrobe,
@@ -866,6 +871,59 @@ describe('Phase 1 progression, perks, and presentation', () => {
 
     expect(grantPerk(state, 'stone-weave')).toBe(true);
     expect(state.dollStyle).toBe('masculine');
+  });
+
+  it('lets debug mode shift the score, toggle perks, and force-equip locked garments', () => {
+    const state = createInitialState(LEVEL);
+
+    setDebugScoreShift(state, 10);
+    expect(getPresentation(state)).toEqual({
+      mascPercent: 40,
+      femPercent: 60,
+    });
+    expect(state.dollStyle).toBe('feminine');
+
+    expect(debugEquipItem(state, 'vestment-gold')).toBe(true);
+    expect(state.outfit.upperBody).toBe('vestment-gold');
+
+    expect(setDebugPerk(state, 'grit-knot', true)).toBe(true);
+    expect(state.perks).toEqual(['grit-knot']);
+    expect(getPresentation(state)).toEqual({
+      mascPercent: 52,
+      femPercent: 48,
+    });
+    expect(state.dollStyle).toBe('masculine');
+
+    resetDebugScoreShift(state);
+    expect(state.debugScoreShift).toBe(0);
+    expect(getPresentation(state).mascPercent).toBe(62);
+
+    expect(setDebugPerk(state, 'grit-knot', false)).toBe(true);
+    expect(state.perks).toEqual([]);
+    expect(state.dollStyle).toBe('masculine');
+    setDebugScoreShift(state, 10);
+    expect(state.dollStyle).toBe('feminine');
+    setDebugScoreShift(state, 0);
+    expect(state.dollStyle).toBe('feminine');
+    expect(setDebugPerk(state, 'unknown-perk', true)).toBe(false);
+    expect(debugEquipItem(state, 'unknown-item')).toBe(false);
+  });
+
+  it('pauses the timer while debug mode is open and closes with cancel', () => {
+    const state = createInitialState(LEVEL);
+    toggleWardrobe(state);
+    expect(state.wardrobeOpen).toBe(true);
+
+    setDebugOpen(state, true);
+    expect(state.debugOpen).toBe(true);
+    expect(state.wardrobeOpen).toBe(false);
+
+    const before = state.timeRemaining;
+    stepGame(state, input({}), LEVEL, 1);
+    expect(state.timeRemaining).toBe(before);
+
+    stepGame(state, input({ cancel: true }), LEVEL, 1);
+    expect(state.debugOpen).toBe(false);
   });
 
   it('resets stage, level, perks, outfit, and score after a time-up on a later stage', () => {

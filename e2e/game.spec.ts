@@ -388,6 +388,64 @@ test('levels up after stage 3 with a perk choice and requirement-gated rewards',
   expect(errors).toEqual([]);
 });
 
+test('toggles debug mode and previews score, perk, and clothing changes live', async ({
+  page,
+}) => {
+  const errors = await openGame(page);
+
+  await page.keyboard.press('Backquote');
+  await page.waitForTimeout(100);
+  const opened = await readSnapshot(page);
+  expect(opened.debugOpen).toBe(true);
+  const pausedAt = opened.timeRemaining;
+  await page.waitForTimeout(250);
+  const paused = await readSnapshot(page);
+  expect(paused.timeRemaining).toBe(pausedAt);
+
+  // +10 presentation button in the debug panel.
+  await clickWorld(page, 221, 524);
+  await page.waitForTimeout(100);
+  const shifted = await readSnapshot(page);
+  expect(shifted.debugScoreShift).toBe(10);
+  expect(shifted.femPercent).toBe(60);
+  expect(shifted.dollStyle).toBe('feminine');
+  expect(shifted.outfitLayers[0]).toBe('body-base-fem');
+
+  // First perk button in the debug panel (adds a masculine-leaning path).
+  await clickWorld(page, 384, 332);
+  await page.waitForTimeout(100);
+  const toggledPerk = await readSnapshot(page);
+  expect(toggledPerk.perks).toEqual(['devoted-stitch']);
+  expect(toggledPerk.femPercent).toBe(72);
+  expect(toggledPerk.dollStyle).toBe('feminine');
+
+  // Body tab, then the Umber base-body item (second column).
+  await clickWorld(page, 321, 134);
+  await page.waitForTimeout(80);
+  await clickWorld(page, 639, 201);
+  await page.waitForTimeout(100);
+  const rebody = await readSnapshot(page);
+  expect(rebody.outfit.base).toBe('body-umber');
+  expect(rebody.outfitLayers[0]).toBe('body-umber-fem');
+
+  // Force-equip a requirement-gated garment regardless of score.
+  const equipped = await page.evaluate(
+    () => window.__gameDebug?.debugEquipItem('vestment-gold') ?? false
+  );
+  expect(equipped).toBe(true);
+  await page.waitForTimeout(80);
+  const forced = await readSnapshot(page);
+  expect(forced.outfit.upperBody).toBe('vestment-gold');
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  const closed = await readSnapshot(page);
+  expect(closed.debugOpen).toBe(false);
+  expect(closed.timeRemaining).toBeLessThan(closed.timeLimit);
+
+  expect(errors).toEqual([]);
+});
+
 test('clears all nine stages, claims a legendary reward, and reaches the victory screen', async ({
   page,
 }) => {
