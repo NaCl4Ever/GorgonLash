@@ -31,6 +31,31 @@ body {
   box-shadow: var(--canvas-shadow, none);
 }
 
+#gameCanvas[hidden] {
+  display: none;
+}
+
+.boot-message {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 32px;
+  color: #e8e4f2;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.boot-message[hidden] {
+  display: none;
+}
+
+.boot-message[data-state='error'] {
+  color: #ffd9d9;
+}
+
 @media (max-width: 640px), (max-height: 500px) {
   #gameCanvas {
     border-radius: 0;

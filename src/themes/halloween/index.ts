@@ -10,8 +10,6 @@ import { createPlatformsView, createPumpkinDecor } from './scenery';
 import { halloweenCopy, halloweenHud, halloweenPalette } from './tokens';
 
 export const halloweenTheme: ThemeDefinition = {
-  id: 'halloween',
-  name: 'Halloween',
   assets: {
     ghost: '/themes/halloween/ghost.svg',
   },

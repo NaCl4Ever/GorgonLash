@@ -87,6 +87,7 @@ export interface GameSnapshot {
 }
 
 export interface GhostGameDebug {
+  readonly activeThemeId: string;
   getSnapshot(): GameSnapshot;
 }
 

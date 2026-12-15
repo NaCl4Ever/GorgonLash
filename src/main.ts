@@ -1,10 +1,4 @@
-import {
-  Application,
-  Assets,
-  UPDATE_PRIORITY,
-  type Texture,
-  type Ticker,
-} from 'pixi.js';
+import { Application, UPDATE_PRIORITY, type Ticker } from 'pixi.js';
 import './style.css';
 import {
   FIXED_STEP,
@@ -18,20 +12,16 @@ import { LEVEL } from './game/level';
 import { InputController } from './input';
 import { createGameScene } from './render/scene';
 import { applyPageTheme } from './themes/page';
-import { DEFAULT_THEME_ID, getTheme } from './themes/registry';
-import type { ThemeAssets, ThemeDefinition } from './themes/types';
+import { preloadTheme, type PreloadedTheme } from './themes/preload';
+import { getRequestedThemeId } from './themes/selection';
 
-async function loadThemeAssets(theme: ThemeDefinition): Promise<ThemeAssets> {
-  const entries = await Promise.all(
-    Object.entries(theme.assets).map(async ([name, src]) => {
-      const texture = await Assets.load<Texture>({
-        src,
-        data: { resolution: 2 },
-      });
-      return [name, texture] as const;
-    })
-  );
-  return Object.fromEntries(entries);
+function showBootError(element: HTMLElement, error: unknown): void {
+  element.hidden = false;
+  element.dataset.state = 'error';
+  element.setAttribute('role', 'alert');
+  element.setAttribute('aria-live', 'assertive');
+  element.textContent =
+    error instanceof Error ? error.message : 'Could not start the game.';
 }
 
 async function main(): Promise<void> {
@@ -39,53 +29,97 @@ async function main(): Promise<void> {
   if (!(canvas instanceof HTMLCanvasElement)) {
     throw new Error('Could not find #gameCanvas');
   }
+  const bootMessage = document.getElementById('bootMessage');
+  if (!(bootMessage instanceof HTMLElement)) {
+    throw new Error('Could not find #bootMessage');
+  }
 
-  const theme = getTheme(DEFAULT_THEME_ID);
-  applyPageTheme(theme.palette.page);
-  const assets = await loadThemeAssets(theme);
+  bootMessage.textContent = 'Loading theme…';
+  bootMessage.dataset.state = 'loading';
+  bootMessage.setAttribute('role', 'status');
 
-  const app = new Application();
-  await app.init({
-    canvas,
-    width: WORLD_WIDTH,
-    height: WORLD_HEIGHT,
-    background: theme.palette.canvasClear,
-    antialias: true,
-    autoDensity: true,
-  });
+  const themeId = getRequestedThemeId(window.location.search);
+  let preloaded: PreloadedTheme | undefined;
+  let app: Application | undefined;
+  let activeInput: InputController | undefined;
+  let removeGameLoop: (() => void) | undefined;
 
-  const scene = createGameScene(theme, assets, LEVEL);
-  app.stage.addChild(scene.root);
+  try {
+    preloaded = await preloadTheme(themeId);
+    applyPageTheme(preloaded.theme.palette.page);
 
-  const state = createInitialState(LEVEL);
-  const input = new InputController(window);
-  let accumulator = 0;
+    const nextApp = new Application();
+    await nextApp.init({
+      canvas,
+      width: WORLD_WIDTH,
+      height: WORLD_HEIGHT,
+      background: preloaded.theme.palette.canvasClear,
+      antialias: true,
+      autoDensity: true,
+    });
+    app = nextApp;
 
-  const update = (ticker: Ticker): void => {
-    accumulator += Math.min(ticker.deltaMS / 1000, MAX_FRAME_DELTA);
+    const scene = createGameScene(preloaded.theme, preloaded.assets, LEVEL);
+    nextApp.stage.addChild(scene.root);
 
-    let steps = 0;
-    while (accumulator >= FIXED_STEP && steps < MAX_STEPS_PER_FRAME) {
-      stepGame(state, input.read(), LEVEL, FIXED_STEP);
-      accumulator -= FIXED_STEP;
-      steps += 1;
-    }
-    if (steps === MAX_STEPS_PER_FRAME) {
-      accumulator = 0;
-    }
-
+    const state = createInitialState(LEVEL);
     scene.sync(state);
-  };
 
-  app.ticker.add(update, undefined, UPDATE_PRIORITY.HIGH);
-  scene.sync(state);
-  window.__ghostGame = { getSnapshot: () => snapshotGame(state, LEVEL) };
+    const input = new InputController(window);
+    activeInput = input;
+    let accumulator = 0;
 
-  const cleanup = (): void => {
-    app.ticker.remove(update);
-    input.destroy();
-  };
-  window.addEventListener('pagehide', cleanup, { once: true });
+    const update = (ticker: Ticker): void => {
+      accumulator += Math.min(ticker.deltaMS / 1000, MAX_FRAME_DELTA);
+
+      let steps = 0;
+      while (accumulator >= FIXED_STEP && steps < MAX_STEPS_PER_FRAME) {
+        stepGame(state, input.read(), LEVEL, FIXED_STEP);
+        accumulator -= FIXED_STEP;
+        steps += 1;
+      }
+      if (steps === MAX_STEPS_PER_FRAME) {
+        accumulator = 0;
+      }
+
+      scene.sync(state);
+    };
+
+    nextApp.ticker.add(update, undefined, UPDATE_PRIORITY.HIGH);
+    removeGameLoop = (): void => {
+      nextApp.ticker.remove(update);
+    };
+
+    window.__ghostGame = {
+      activeThemeId: preloaded.id,
+      getSnapshot: () => snapshotGame(state, LEVEL),
+    };
+
+    bootMessage.hidden = true;
+    canvas.hidden = false;
+
+    const cleanup = (): void => {
+      removeGameLoop?.();
+      input.destroy();
+    };
+    window.addEventListener('pagehide', cleanup, { once: true });
+  } catch (error) {
+    removeGameLoop?.();
+    activeInput?.destroy();
+    app?.ticker.stop();
+    window.__ghostGame = undefined;
+
+    if (preloaded) {
+      try {
+        await preloaded.unload();
+      } catch {
+        // The startup error below is the actionable failure.
+      }
+    }
+
+    canvas.hidden = true;
+    showBootError(bootMessage, error);
+  }
 }
 
 void main();

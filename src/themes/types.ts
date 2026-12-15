@@ -3,6 +3,11 @@ import type { Candy, GameState, Level, Rect } from '../game/types';
 
 export type ThemeAssets = Readonly<Record<string, Texture>>;
 
+export interface ThemeMetadata {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface ThemePagePalette {
   /** CSS background applied to the page behind the canvas. */
   background: string;
@@ -134,8 +139,6 @@ export interface PlayerView {
 }
 
 export interface ThemeDefinition {
-  id: string;
-  name: string;
   /** Logical asset name mapped to its URL. */
   assets: Readonly<Record<string, string>>;
   copy: ThemeCopy;

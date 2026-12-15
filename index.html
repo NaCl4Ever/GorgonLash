@@ -7,7 +7,10 @@
     <title>Ghostlight</title>
   </head>
   <body>
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas" hidden></canvas>
+    <p id="bootMessage" class="boot-message" role="status" aria-live="polite">
+      Loading…
+    </p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

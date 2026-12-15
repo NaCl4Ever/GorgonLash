@@ -1,18 +1,31 @@
-import { halloweenTheme } from './halloween';
-import type { ThemeDefinition } from './types';
+import type { ThemeDefinition, ThemeMetadata } from './types';
+
+export interface ThemeRegistryEntry extends ThemeMetadata {
+  readonly load: () => Promise<ThemeDefinition>;
+}
 
 export const DEFAULT_THEME_ID = 'halloween';
 
-const THEMES: readonly ThemeDefinition[] = [halloweenTheme];
+const THEMES: readonly ThemeRegistryEntry[] = [
+  {
+    id: 'halloween',
+    name: 'Halloween',
+    load: async () => (await import('./halloween')).halloweenTheme,
+  },
+];
 
-export function listThemes(): readonly ThemeDefinition[] {
-  return THEMES;
+const THEME_METADATA: readonly ThemeMetadata[] = THEMES.map(({ id, name }) => ({
+  id,
+  name,
+}));
+
+export function listThemes(): readonly ThemeMetadata[] {
+  return THEME_METADATA;
 }
 
-export function getTheme(id: string): ThemeDefinition {
-  const theme = THEMES.find((candidate) => candidate.id === id);
-  if (!theme) {
-    throw new Error(`Unknown theme: "${id}"`);
-  }
-  return theme;
+export function findThemeEntry(
+  id: string,
+  entries: readonly ThemeRegistryEntry[] = THEMES
+): ThemeRegistryEntry | undefined {
+  return entries.find((entry) => entry.id === id);
 }
