@@ -1,5 +1,6 @@
 import { Container, FillGradient, Graphics } from 'pixi.js';
-import { WORLD_HEIGHT, WORLD_WIDTH } from '../game/constants';
+import { WORLD_HEIGHT, WORLD_WIDTH } from '../../game/constants';
+import type { BackdropView } from '../types';
 
 const MOON_X = 646;
 const MOON_Y = 122;
@@ -33,11 +34,6 @@ interface Bat {
   speed: number;
   phase: number;
   scale: number;
-}
-
-export interface BackdropView {
-  container: Container;
-  update(time: number): void;
 }
 
 function createRandom(seed: number): () => number {

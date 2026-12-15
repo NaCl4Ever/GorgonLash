@@ -17,8 +17,22 @@ import { createInitialState, snapshotGame, stepGame } from './game/engine';
 import { LEVEL } from './game/level';
 import { InputController } from './input';
 import { createGameScene } from './render/scene';
+import { applyPageTheme } from './themes/page';
+import { DEFAULT_THEME_ID, getTheme } from './themes/registry';
+import type { ThemeAssets, ThemeDefinition } from './themes/types';
 
-const GHOST_TEXTURE_URL = '/assets/ghost.svg';
+async function loadThemeAssets(theme: ThemeDefinition): Promise<ThemeAssets> {
+  const entries = await Promise.all(
+    Object.entries(theme.assets).map(async ([name, src]) => {
+      const texture = await Assets.load<Texture>({
+        src,
+        data: { resolution: 2 },
+      });
+      return [name, texture] as const;
+    })
+  );
+  return Object.fromEntries(entries);
+}
 
 async function main(): Promise<void> {
   const canvas = document.getElementById('gameCanvas');
@@ -26,22 +40,21 @@ async function main(): Promise<void> {
     throw new Error('Could not find #gameCanvas');
   }
 
-  const ghostTexture = await Assets.load<Texture>({
-    src: GHOST_TEXTURE_URL,
-    data: { resolution: 2 },
-  });
+  const theme = getTheme(DEFAULT_THEME_ID);
+  applyPageTheme(theme.palette.page);
+  const assets = await loadThemeAssets(theme);
 
   const app = new Application();
   await app.init({
     canvas,
     width: WORLD_WIDTH,
     height: WORLD_HEIGHT,
-    background: 0x0c0827,
+    background: theme.palette.canvasClear,
     antialias: true,
     autoDensity: true,
   });
 
-  const scene = createGameScene(ghostTexture, LEVEL);
+  const scene = createGameScene(theme, assets, LEVEL);
   app.stage.addChild(scene.root);
 
   const state = createInitialState(LEVEL);

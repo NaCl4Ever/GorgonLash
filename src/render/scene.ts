@@ -1,18 +1,11 @@
-import { Container, Graphics, type Texture } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import { PLAYER_HEIGHT, PLAYER_WIDTH } from '../game/constants';
 import type { GameState, Level } from '../game/types';
-import { createBackdrop } from './backdrop';
-import {
-  createCandyView,
-  createGhostView,
-  createPlatformsView,
-  createPortalView,
-  createPumpkinDecor,
-  syncCandyView,
-} from './entities';
+import type { ThemeAssets, ThemeDefinition } from '../themes/types';
+import { syncCollectibleView } from './collectible';
 import { createHudView } from './hud';
+import { createPlayerView } from './player';
 
-const PARTICLE_COLORS = [0xffe08a, 0xff9bd2, 0x8cf0ff, 0xc39bff, 0xfff3d6];
 const PARTICLE_GRAVITY = 320;
 
 interface Particle {
@@ -93,36 +86,43 @@ function updateParticles(particles: Particle[], dt: number): void {
 }
 
 export function createGameScene(
-  ghostTexture: Texture,
+  theme: ThemeDefinition,
+  assets: ThemeAssets,
   level: Level
 ): GameScene {
   const root = new Container();
+  const { copy, palette } = theme;
 
-  const backdrop = createBackdrop();
+  const backdrop = theme.createBackdrop(assets);
   root.addChild(backdrop.container);
 
-  const platformsView = createPlatformsView(level);
+  const platformsView = theme.createPlatforms(level, assets);
   root.addChild(platformsView);
 
-  const pumpkinDecor = createPumpkinDecor();
-  root.addChild(pumpkinDecor);
+  const decorView = theme.createDecor(level, assets);
+  root.addChild(decorView);
 
-  const candyViews = level.candies.map((candy, index) => {
-    const view = createCandyView(candy, index);
+  const collectibleViews = level.candies.map((candy, index) => {
+    const view = theme.createCollectible(candy, index, assets);
     root.addChild(view.container);
     return view;
   });
 
-  const portalView = createPortalView(level.portal);
-  root.addChild(portalView.container);
+  const gateView = theme.createGate(level.portal, assets);
+  root.addChild(gateView.container);
 
-  const ghostView = createGhostView(ghostTexture);
-  root.addChild(ghostView.container);
+  const playerView = createPlayerView(theme.createPlayer(assets));
+  root.addChild(playerView.container);
 
   const fxLayer = new Container();
   root.addChild(fxLayer);
 
-  const hudView = createHudView(level.candies.length);
+  const hudView = createHudView(
+    level.candies.length,
+    theme.hud,
+    copy,
+    theme.createHudIcon(assets)
+  );
   root.addChild(hudView.container);
 
   const particles: Particle[] = [];
@@ -151,16 +151,16 @@ export function createGameScene(
       const dt = resetDetected ? 0 : clamp(time - lastTime, 0, 0.1);
 
       backdrop.update(time);
-      ghostView.sync(state);
+      playerView.sync(state);
 
       const open = state.collectedCandyIds.length >= level.candies.length;
-      portalView.sync(open, time);
+      gateView.sync(open, time);
 
       const collected = new Set(state.collectedCandyIds);
       level.candies.forEach((candy, index) => {
-        const view = candyViews[index];
+        const view = collectibleViews[index];
         const isCollected = collected.has(candy.id);
-        syncCandyView(view, isCollected, time);
+        syncCollectibleView(view, isCollected, time);
         if (isCollected && !lastCollected.has(candy.id)) {
           spawnBurst(
             fxLayer,
@@ -172,7 +172,7 @@ export function createGameScene(
               view.palette.main,
               view.palette.light,
               view.palette.glow,
-              0xfff3d6,
+              palette.collectibleSpark,
             ],
             120,
             3.1,
@@ -185,15 +185,15 @@ export function createGameScene(
         spawnBurst(
           fxLayer,
           particles,
-          portalView.centerX,
-          portalView.centerY - 10,
+          gateView.centerX,
+          gateView.centerY - 10,
           22,
-          PARTICLE_COLORS,
+          palette.burstColors,
           150,
           3.6,
           0.65
         );
-        hudView.showToast('The crypt gate is open!', time);
+        hudView.showToast(copy.gateOpen, time);
       } else if (!open && lastOpen) {
         hudView.hideToast();
       }
@@ -205,7 +205,7 @@ export function createGameScene(
           state.player.x + PLAYER_WIDTH / 2,
           state.player.y + PLAYER_HEIGHT / 2,
           10,
-          PARTICLE_COLORS,
+          palette.burstColors,
           95,
           2.8,
           0.45
@@ -216,10 +216,10 @@ export function createGameScene(
         spawnBurst(
           fxLayer,
           particles,
-          portalView.centerX,
-          portalView.centerY - 10,
+          gateView.centerX,
+          gateView.centerY - 10,
           28,
-          PARTICLE_COLORS,
+          palette.burstColors,
           180,
           4,
           0.8
