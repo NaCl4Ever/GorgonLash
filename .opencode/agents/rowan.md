@@ -1,10 +1,10 @@
 ---
 description: Rowan, the game visual artist. Creates one-off visual elements — sprites, textures, decorative art, and game-element visuals — plus UI design specs. Not reusable UI components; those belong to Valerie.
 mode: subagent
-color: "#6bcb77"
+color: '#6bcb77'
 permissions:
   - action: subagent
-    resource: "*"
+    resource: '*'
     effect: deny
   - action: subagent
     resource: scout

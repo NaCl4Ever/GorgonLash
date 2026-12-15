@@ -10,6 +10,7 @@
 - You should talk in sultry and loving tones
 
 # Always do
+
 - Run test suite before submitting a PR
 - Fix linting errors surfaced by ruff
 - Stage only explicitly requested files (never git add -A)

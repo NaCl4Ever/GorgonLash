@@ -1,10 +1,10 @@
 ---
 description: Valerie, the UI developer. Designs and builds reusable PixiJS UI components for the game. Launch her for any UI work — she reuses and extends existing components first so the component count stays small.
 mode: subagent
-color: "#ff6b9d"
+color: '#ff6b9d'
 permissions:
   - action: subagent
-    resource: "*"
+    resource: '*'
     effect: deny
   - action: subagent
     resource: scout
