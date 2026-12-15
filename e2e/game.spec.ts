@@ -37,6 +37,20 @@ test('moves, jumps, collects yarn against the clock, and restarts with R', async
   expect(initial.roundResult).toBeNull();
   expect(initial.player.x).toBe(64);
   expect(initial.player.facing).toBe(1);
+  expect(initial.outfit).toEqual({
+    body: 'body-base',
+    hair: 'hair-short',
+    legs: 'trousers-wool',
+    torso: 'tunic-linen',
+    feet: 'sandals-straw',
+  });
+  expect(initial.outfitLayers).toEqual([
+    'body-base',
+    'trousers-wool',
+    'sandals-straw',
+    'tunic-linen',
+    'hair-short',
+  ]);
 
   await page.keyboard.down('KeyD');
   await page.waitForTimeout(350);
@@ -79,5 +93,67 @@ test('moves, jumps, collects yarn against the clock, and restarts with R', async
   expect(restarted.timeRemaining).toBeGreaterThan(restarted.timeLimit - 2);
   expect(restarted.respawnCount).toBe(0);
 
+  expect(errors).toEqual([]);
+});
+
+test('swaps paperdoll garments and feature layers through the debug hook', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(message.text());
+    }
+  });
+  page.on('pageerror', (error) => {
+    errors.push(error.message);
+  });
+
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.__ghostGame));
+
+  const initial = await readSnapshot(page);
+
+  await page.evaluate(() => {
+    window.__ghostGame?.equipItem('vestment-gold');
+  });
+  const dressed = await readSnapshot(page);
+  expect(dressed.outfit.torso).toBe('vestment-gold');
+  expect(dressed.outfitLayers).toEqual([
+    'body-base',
+    'trousers-wool',
+    'sandals-straw',
+    'vestment-gold',
+    'hair-short',
+  ]);
+
+  await page.evaluate(() => {
+    window.__ghostGame?.equipItem('cape-rose');
+    window.__ghostGame?.equipItem('hair-long');
+    window.__ghostGame?.equipItem('circlet-gold');
+  });
+  const layered = await readSnapshot(page);
+  expect(layered.outfit).toMatchObject({
+    back: 'cape-rose',
+    hair: 'hair-long',
+    head: 'circlet-gold',
+    torso: 'vestment-gold',
+  });
+  expect(layered.outfitLayers).toEqual([
+    'cape-rose',
+    'hair-long-back',
+    'body-base',
+    'trousers-wool',
+    'sandals-straw',
+    'vestment-gold',
+    'hair-long-front',
+    'circlet-gold',
+  ]);
+
+  await page.keyboard.press('KeyR');
+  await page.waitForTimeout(100);
+  const restarted = await readSnapshot(page);
+  expect(restarted.outfit).toEqual(initial.outfit);
+  expect(restarted.outfitLayers).toEqual(initial.outfitLayers);
   expect(errors).toEqual([]);
 });

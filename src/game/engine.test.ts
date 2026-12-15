@@ -19,6 +19,7 @@ import {
 } from './engine';
 import { LEVEL } from './level';
 import type { GameInput, GameState, Level } from './types';
+import { STARTER_OUTFIT, equipWardrobeItem } from './wardrobe';
 
 const FLOOR_TOP = 500;
 const FLOOR_Y = FLOOR_TOP - PLAYER_HEIGHT;
@@ -553,11 +554,21 @@ describe('Timed yarn rounds', () => {
     state.roundOverTimer = 1.2;
     state.timeRemaining = 0;
     state.respawnCount = 2;
+    state.outfit = equipWardrobeItem(state.outfit, 'vestment-gold');
+    state.outfit = equipWardrobeItem(state.outfit, 'cape-rose');
 
     stepGame(state, input({ restart: true }), LEVEL);
 
     const snapshot = snapshotGame(state, LEVEL);
     expect(snapshot.status).toBe('playing');
+    expect(snapshot.outfit).toEqual(STARTER_OUTFIT);
+    expect(snapshot.outfitLayers).toEqual([
+      'body-base',
+      'trousers-wool',
+      'sandals-straw',
+      'tunic-linen',
+      'hair-short',
+    ]);
     expect(snapshot.collectedYarnIds).toEqual([]);
     expect(snapshot.yarnTotal).toBe(5);
     expect(snapshot.timeLimit).toBe(LEVEL.timeLimit);
@@ -576,10 +587,12 @@ describe('Timed yarn rounds', () => {
     const state = createInitialState(LEVEL);
     run(state, input({ right: true }), 0.3, LEVEL);
     state.collectedYarnIds.push('yarn-1');
+    state.outfit = equipWardrobeItem(state.outfit, 'boots-pilgrim');
 
     resetGame(state, LEVEL);
 
     expect(state.collectedYarnIds).toEqual([]);
+    expect(state.outfit).toEqual(STARTER_OUTFIT);
     expect(state.player.x).toBe(LEVEL.spawn.x);
     expect(state.time).toBe(0);
     expect(state.timeRemaining).toBe(LEVEL.timeLimit);

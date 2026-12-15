@@ -7,6 +7,7 @@ import {
   RESPAWN_FLASH_TIME,
 } from '../game/constants';
 import type { GameState } from '../game/types';
+import { resolveOutfit } from '../game/wardrobe';
 import type { PlayerArt, PlayerView } from '../themes/types';
 
 function clamp(value: number, min: number, max: number): number {
@@ -16,25 +17,54 @@ function clamp(value: number, min: number, max: number): number {
 export function createPlayerView(art: PlayerArt): PlayerView {
   const container = new Container();
   const shadow = new Graphics()
-    .ellipse(0, 0, 19, 5.5)
+    .ellipse(0, 0, 20, 5.5)
     .fill({ color: art.shadowColor, alpha: 0.38 });
-  const sprite = new Sprite({ texture: art.texture, anchor: 0.5 });
-  container.addChild(shadow, sprite);
+  const rig = new Container();
+  container.addChild(shadow, rig);
+
+  let layerSignature: string | null = null;
+  let sprites: Sprite[] = [];
+
+  function syncLayers(state: GameState): void {
+    const layers = resolveOutfit(state.outfit);
+    const signature = layers.map((layer) => layer.asset).join('\u001f');
+    if (signature === layerSignature) {
+      return;
+    }
+
+    for (const sprite of sprites) {
+      rig.removeChild(sprite);
+      sprite.destroy();
+    }
+
+    sprites = layers.map((layer) => {
+      const texture = art.textures[layer.asset];
+      if (!texture) {
+        throw new Error(`Missing texture for wardrobe layer "${layer.asset}".`);
+      }
+      const sprite = new Sprite({ texture });
+      sprite.anchor.set(art.anchor.x, art.anchor.y);
+      rig.addChild(sprite);
+      return sprite;
+    });
+    layerSignature = signature;
+  }
 
   return {
     container,
     sync(state: GameState): void {
+      syncLayers(state);
+
       const player = state.player;
       const centerX = player.x + PLAYER_WIDTH / 2;
-      const centerY = player.y + PLAYER_HEIGHT / 2;
       const isPlaying = state.status === 'playing';
       const grounded = player.grounded && isPlaying;
 
       shadow.position.set(centerX, player.y + PLAYER_HEIGHT + 2);
       shadow.alpha = grounded ? 0.34 + 0.04 * Math.sin(state.time * 3.2) : 0;
 
-      const spriteY =
-        centerY + (grounded ? Math.sin(state.time * 3.2) * 1.8 : 0);
+      const bob = grounded ? Math.sin(state.time * 3.2) * 0.8 : 0;
+      const feetY = player.y + PLAYER_HEIGHT + 1 + bob;
       let scaleMulX = 1;
       let scaleMulY = 1;
       const rotation = clamp(player.vx / MOVE_SPEED, -1, 1) * 0.14;
@@ -62,9 +92,9 @@ export function createPlayerView(art: PlayerArt): PlayerView {
         alpha = 0.3 + 0.7 * progress;
       }
 
-      sprite.position.set(centerX, spriteY);
-      sprite.rotation = rotation;
-      sprite.scale.set(
+      rig.position.set(centerX, feetY);
+      rig.rotation = rotation;
+      rig.scale.set(
         player.facing * art.baseScale * scaleMulX,
         art.baseScale * scaleMulY
       );

@@ -1,3 +1,5 @@
+import type { OutfitState } from './wardrobe';
+
 export interface Point {
   x: number;
   y: number;
@@ -55,6 +57,7 @@ export type RoundResult = 'all-yarn' | 'time-up';
 
 export interface GameState {
   player: PlayerState;
+  outfit: OutfitState;
   collectedYarnIds: string[];
   status: GameStatus;
   roundResult: RoundResult | null;
@@ -75,6 +78,8 @@ export interface GameSnapshot {
     facing: 1 | -1;
     grounded: boolean;
   };
+  outfit: OutfitState;
+  outfitLayers: string[];
   collectedYarnIds: string[];
   yarnTotal: number;
   timeLimit: number;
@@ -88,6 +93,7 @@ export interface GameSnapshot {
 export interface GhostGameDebug {
   readonly activeThemeId: string;
   getSnapshot(): GameSnapshot;
+  equipItem(itemId: string): void;
 }
 
 declare global {

@@ -9,6 +9,7 @@ import {
 } from './game/constants';
 import { createInitialState, snapshotGame, stepGame } from './game/engine';
 import { LEVEL } from './game/level';
+import { equipWardrobeItem } from './game/wardrobe';
 import { InputController } from './input';
 import { createGameScene } from './render/scene';
 import { applyPageTheme } from './themes/page';
@@ -93,6 +94,10 @@ async function main(): Promise<void> {
     window.__ghostGame = {
       activeThemeId: preloaded.id,
       getSnapshot: () => snapshotGame(state, LEVEL),
+      equipItem: (itemId: string): void => {
+        state.outfit = equipWardrobeItem(state.outfit, itemId);
+        scene.sync(state);
+      },
     };
 
     bootMessage.hidden = true;

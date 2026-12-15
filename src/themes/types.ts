@@ -122,8 +122,10 @@ export interface CollectibleView {
 }
 
 export interface PlayerArt {
-  texture: Texture;
+  /** Wardrobe layer key mapped to the texture that draws it. */
+  textures: ThemeAssets;
   baseScale: number;
+  anchor: { x: number; y: number };
   shadowColor: number;
 }
 

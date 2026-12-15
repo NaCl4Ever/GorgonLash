@@ -24,6 +24,7 @@ import {
   WORLD_WIDTH,
 } from './constants';
 import { LEVEL } from './level';
+import { STARTER_OUTFIT, cloneOutfit, resolveOutfit } from './wardrobe';
 import type {
   GameInput,
   GameSnapshot,
@@ -264,6 +265,7 @@ export function createInitialState(level: Level = LEVEL): GameState {
       dropThroughTimer: 0,
       landSquashTimer: 0,
     },
+    outfit: cloneOutfit(STARTER_OUTFIT),
     collectedYarnIds: [],
     status: 'playing',
     roundResult: null,
@@ -411,6 +413,8 @@ export function snapshotGame(
       facing: state.player.facing,
       grounded: state.player.grounded,
     },
+    outfit: cloneOutfit(state.outfit),
+    outfitLayers: resolveOutfit(state.outfit).map((layer) => layer.asset),
     collectedYarnIds: [...state.collectedYarnIds],
     yarnTotal: level.yarn.length,
     timeLimit: level.timeLimit,

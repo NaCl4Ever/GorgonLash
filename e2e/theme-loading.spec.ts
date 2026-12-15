@@ -46,7 +46,7 @@ test('shows an error for an unknown theme without requesting theme assets', asyn
 test('shows a visible error when a theme asset fails to load', async ({
   page,
 }) => {
-  await page.route('**/themes/halloween/ghost.svg', (route) =>
+  await page.route('**/themes/halloween/wardrobe/body-base.svg', (route) =>
     route.fulfill({
       status: 404,
       contentType: 'text/plain',
@@ -57,7 +57,7 @@ test('shows a visible error when a theme asset fails to load', async ({
   await page.goto('/');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Could not load theme "halloween": asset "/themes/halloween/ghost.svg" failed to load'
+    'Could not load theme "halloween": asset "/themes/halloween/wardrobe/body-base.svg" failed to load'
   );
   await expect(page.locator('#gameCanvas')).toBeHidden();
   expect(await page.evaluate(() => Boolean(window.__ghostGame))).toBe(false);
@@ -68,10 +68,13 @@ test('does not start the game until preloading completes', async ({ page }) => {
   const assetGate = new Promise<void>((resolve) => {
     releaseAsset = resolve;
   });
-  await page.route('**/themes/halloween/ghost.svg', async (route) => {
-    await assetGate;
-    await route.continue();
-  });
+  await page.route(
+    '**/themes/halloween/wardrobe/body-base.svg',
+    async (route) => {
+      await assetGate;
+      await route.continue();
+    }
+  );
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 

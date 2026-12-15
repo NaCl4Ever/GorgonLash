@@ -1,6 +1,6 @@
-import { Container, Graphics, type Texture } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import type { Yarn } from '../../game/types';
-import type { CollectiblePalette, CollectibleView, PlayerArt } from '../types';
+import type { CollectiblePalette, CollectibleView } from '../types';
 
 const COLLECTIBLE_PALETTES: readonly CollectiblePalette[] = [
   { main: 0xff7fbf, dark: 0x9c2b6b, light: 0xffd3ea, glow: 0xff8fc8 },
@@ -9,14 +9,6 @@ const COLLECTIBLE_PALETTES: readonly CollectiblePalette[] = [
   { main: 0xc39bff, dark: 0x673c9e, light: 0xeadcff, glow: 0xc39bff },
   { main: 0xff8f6b, dark: 0xa83d2e, light: 0xffd8cb, glow: 0xff9f7a },
 ];
-
-export function createGhostArt(texture: Texture): PlayerArt {
-  return {
-    texture,
-    baseScale: 0.92,
-    shadowColor: 0x0b0619,
-  };
-}
 
 export function createCollectibleView(
   yarn: Yarn,
