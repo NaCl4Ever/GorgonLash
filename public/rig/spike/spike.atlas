@@ -1,0 +1,9 @@
+spike.png
+size: 128,128
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+body-warm
+  bounds: 0,0,80,104
+body-cool
+  bounds: 0,0,80,104
