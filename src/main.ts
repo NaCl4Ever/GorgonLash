@@ -9,16 +9,19 @@ import {
 } from './game/constants';
 import {
   advanceRound,
+  choosePerk,
   chooseReward,
   createInitialState,
   endRound,
+  getPresentation,
+  grantPerk,
   snapshotGame,
   stepGame,
   toggleWardrobe,
   unequipSlot,
 } from './game/engine';
-import { LEVEL } from './game/level';
-import { equipWardrobeItem } from './game/wardrobe';
+import { getStageLevel } from './game/stages';
+import { equipWardrobeItem, isWardrobeItemIdEligible } from './game/wardrobe';
 import { InputController } from './input';
 import { createGameScene } from './render/scene';
 import { applyPageTheme } from './themes/page';
@@ -69,13 +72,16 @@ async function main(): Promise<void> {
     });
     app = nextApp;
 
-    const state = createInitialState(LEVEL);
-    const scene = createGameScene(preloaded.theme, preloaded.assets, LEVEL, {
+    const state = createInitialState(getStageLevel(1));
+    const scene = createGameScene(preloaded.theme, preloaded.assets, {
       onSelectReward: (itemId): void => {
         chooseReward(state, itemId);
       },
       onContinue: (): void => {
-        advanceRound(state, LEVEL);
+        advanceRound(state);
+      },
+      onSelectPerk: (perkId): void => {
+        choosePerk(state, perkId);
       },
       onToggleWardrobe: (): void => {
         toggleWardrobe(state);
@@ -99,7 +105,7 @@ async function main(): Promise<void> {
 
       let steps = 0;
       while (accumulator >= FIXED_STEP && steps < MAX_STEPS_PER_FRAME) {
-        stepGame(state, input.read(), LEVEL, FIXED_STEP);
+        stepGame(state, input.read(), getStageLevel(state.stage), FIXED_STEP);
         accumulator -= FIXED_STEP;
         steps += 1;
       }
@@ -117,14 +123,46 @@ async function main(): Promise<void> {
 
     window.__gameDebug = {
       activeThemeId: preloaded.id,
-      getSnapshot: () => snapshotGame(state, LEVEL),
-      equipItem: (itemId: string): void => {
+      getSnapshot: () => snapshotGame(state, getStageLevel(state.stage)),
+      equipItem: (itemId: string): boolean => {
+        if (!isWardrobeItemIdEligible(itemId, getPresentation(state))) {
+          return false;
+        }
         state.outfit = equipWardrobeItem(state.outfit, itemId);
         scene.sync(state);
+        return true;
+      },
+      grantPerk: (perkId: string): boolean => {
+        if (!grantPerk(state, perkId)) {
+          return false;
+        }
+        scene.sync(state);
+        return true;
       },
       endRound: (result): void => {
         endRound(state, result);
         scene.sync(state);
+      },
+      choosePerk: (perkId: string): boolean => {
+        if (!choosePerk(state, perkId)) {
+          return false;
+        }
+        scene.sync(state);
+        return true;
+      },
+      chooseReward: (itemId: string): boolean => {
+        if (!chooseReward(state, itemId)) {
+          return false;
+        }
+        scene.sync(state);
+        return true;
+      },
+      continueRound: (): boolean => {
+        if (!advanceRound(state)) {
+          return false;
+        }
+        scene.sync(state);
+        return true;
       },
     };
 

@@ -1,10 +1,14 @@
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../game/constants';
-import type { GameState } from '../game/types';
+import { getPresentationForPerks } from '../game/perks';
+import type { PresentationScore } from '../game/presentation';
+import { BOSS_STAGE, getStageLevel } from '../game/stages';
+import type { GameState, Level } from '../game/types';
 import {
   BODY_PART_LABELS,
   equipWardrobeItem,
   getWardrobeItem,
+  isWardrobeItemEligible,
   unequipWardrobeItem,
   type OutfitState,
   type WardrobeItem,
@@ -29,7 +33,7 @@ export interface RewardOverlayActions {
 
 export interface RewardOverlayView {
   container: Container;
-  update(state: GameState): void;
+  update(state: GameState, level?: Level): void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -52,6 +56,14 @@ function previewOutfit(outfit: OutfitState, item: WardrobeItem): OutfitState {
   return equipped;
 }
 
+function requirementText(item: WardrobeItem, copy: ThemeCopy): string {
+  if (!item.requirement) {
+    return '';
+  }
+  const side = item.requirement.side === 'fem' ? copy.femLabel : copy.mascLabel;
+  return `${copy.rewardLockedLabel} ${item.requirement.threshold}% ${side}`;
+}
+
 interface RewardCard {
   container: Container;
   background: Graphics;
@@ -59,8 +71,10 @@ interface RewardCard {
   name: Text;
   slot: Text;
   replace: Text;
+  requirement: Text;
   item: WardrobeItem | null;
   hovered: boolean;
+  disabled: boolean;
   visualKey: string;
 }
 
@@ -68,7 +82,6 @@ export function createRewardOverlay(
   hud: HudTheme,
   copy: ThemeCopy,
   art: PlayerArt,
-  totalYarn: number,
   actions: RewardOverlayActions
 ): RewardOverlayView {
   const overlay = new Container();
@@ -138,21 +151,34 @@ export function createRewardOverlay(
       anchor: 0.5,
       style: createTextStyle(styles.rewardCardName),
     });
-    name.position.set(0, 40);
+    name.position.set(0, 38);
     const slot = new Text({
       text: '',
       anchor: 0.5,
       style: createTextStyle(styles.rewardCardSlot),
     });
-    slot.position.set(0, 78);
+    slot.position.set(0, 70);
     const replace = new Text({
       text: '',
       anchor: 0.5,
       style: createTextStyle(styles.rewardCardReplace),
     });
-    replace.position.set(0, 98);
+    replace.position.set(0, 86);
+    const requirement = new Text({
+      text: '',
+      anchor: 0.5,
+      style: createTextStyle(styles.rewardCardReplace),
+    });
+    requirement.position.set(0, 104);
 
-    container.addChild(background, preview.container, name, slot, replace);
+    container.addChild(
+      background,
+      preview.container,
+      name,
+      slot,
+      replace,
+      requirement
+    );
     panel.addChild(container);
 
     const card: RewardCard = {
@@ -162,11 +188,16 @@ export function createRewardOverlay(
       name,
       slot,
       replace,
+      requirement,
       item: null,
       hovered: false,
+      disabled: false,
       visualKey: '',
     };
     container.on('pointerover', () => {
+      if (card.disabled) {
+        return;
+      }
       card.hovered = true;
       drawCardBackground(card, overlayTheme, false);
     });
@@ -193,9 +224,9 @@ export function createRewardOverlay(
   button.position.set(0, 192);
   button.eventMode = 'static';
   button.cursor = 'pointer';
-  button.hitArea = new Rectangle(-95, -20, 190, 40);
+  button.hitArea = new Rectangle(-110, -20, 220, 40);
   const buttonBackground = new Graphics()
-    .roundRect(-95, -20, 190, 40, 20)
+    .roundRect(-110, -20, 220, 40, 20)
     .fill({ color: overlayTheme.panel, alpha: 0.92 })
     .stroke({ width: 2, color: overlayTheme.panelBorder });
   const buttonLabel = new Text({
@@ -219,11 +250,13 @@ export function createRewardOverlay(
 
   overlay.addChild(dim, panel);
 
-  let lastOfferKey = '';
-  let lastSelected: WardrobeItemId | null = null;
-  let lastOutfitKey = '';
+  let lastKey = '';
 
-  function refreshCard(card: RewardCard, state: GameState): void {
+  function refreshCard(
+    card: RewardCard,
+    state: GameState,
+    score: PresentationScore
+  ): void {
     const item = card.item;
     if (!item) {
       card.container.visible = false;
@@ -231,80 +264,118 @@ export function createRewardOverlay(
     }
 
     const selected = state.selectedRewardId === item.id;
-    const locked = state.selectedRewardId !== null;
-    const key = `${item.id}|${selected}|${locked}|${state.outfit.upperBody ?? ''}|${state.outfit.lowerBody ?? ''}`;
+    const eligible = isWardrobeItemEligible(item, score);
+    const disabled = !eligible || state.selectedRewardId !== null;
+    const key = [
+      item.id,
+      selected,
+      disabled,
+      eligible,
+      state.dollStyle,
+      state.outfit.upperBody ?? '',
+      state.outfit.lowerBody ?? '',
+      state.outfit[item.slot] ?? '',
+    ].join('|');
     if (card.visualKey !== key) {
       card.visualKey = key;
+      card.disabled = disabled;
+      card.hovered = false;
       card.name.text = item.name;
-      card.slot.text =
-        BODY_PART_LABELS[item.slot as keyof typeof BODY_PART_LABELS];
+      card.slot.text = item.legendary
+        ? `${copy.legendLabel.toUpperCase()} · ${
+            BODY_PART_LABELS[item.slot as keyof typeof BODY_PART_LABELS]
+          }`
+        : BODY_PART_LABELS[item.slot as keyof typeof BODY_PART_LABELS];
       const current = state.outfit[item.slot];
       const replaces =
         current && current !== item.id ? getWardrobeItem(current)?.name : null;
       card.replace.text = replaces ? `Replaces ${replaces}` : 'New slot';
-      card.container.alpha = locked && !selected ? 0.42 : 1;
-      card.container.eventMode = locked ? 'none' : 'static';
-      card.container.cursor = locked ? 'default' : 'pointer';
+      card.requirement.text = requirementText(item, copy);
+      card.requirement.visible = Boolean(item.requirement);
+      card.container.alpha = disabled && !selected ? 0.46 : 1;
+      card.container.eventMode = disabled ? 'none' : 'static';
+      card.container.cursor = disabled ? 'default' : 'pointer';
       drawCardBackground(card, overlayTheme, selected);
     }
-    card.preview.sync(previewOutfit(state.outfit, item));
+    card.preview.sync(previewOutfit(state.outfit, item), state.dollStyle);
   }
 
   return {
     container: overlay,
-    update(state: GameState): void {
-      const roundOver = state.status === 'round-over';
-      overlay.visible = roundOver;
-      if (!roundOver) {
-        lastOfferKey = '';
-        lastSelected = null;
-        lastOutfitKey = '';
+    update(state: GameState, level: Level = getStageLevel(state.stage)): void {
+      const visible =
+        state.status === 'round-over' &&
+        (state.roundPhase === 'reward' ||
+          state.roundPhase === 'failure' ||
+          state.roundPhase === 'victory');
+      overlay.visible = visible;
+      if (!visible) {
+        lastKey = '';
         return;
       }
 
-      const success = state.roundResult === 'all-yarn';
-      const offerKey = state.rewardOffer.join('|');
+      const score: PresentationScore = getPresentationForPerks(state.perks);
       const outfitKey = Object.entries(state.outfit)
         .map(([slot, item]) => `${slot}:${item}`)
         .join('|');
+      const key = [
+        state.roundPhase,
+        state.stage,
+        state.rewardOffer.join(','),
+        state.selectedRewardId ?? '',
+        state.dollStyle,
+        outfitKey,
+        score.mascPercent,
+        score.femPercent,
+      ].join('|');
 
-      if (
-        offerKey !== lastOfferKey ||
-        state.selectedRewardId !== lastSelected ||
-        outfitKey !== lastOutfitKey
-      ) {
-        lastOfferKey = offerKey;
-        lastSelected = state.selectedRewardId;
-        lastOutfitKey = outfitKey;
-
+      if (key !== lastKey) {
+        lastKey = key;
         cards.forEach((card, index) => {
+          if (state.roundPhase !== 'reward') {
+            card.item = null;
+            card.container.visible = false;
+            return;
+          }
           const itemId = state.rewardOffer[index];
-          card.item =
-            success && itemId ? (getWardrobeItem(itemId) ?? null) : null;
+          card.item = itemId ? (getWardrobeItem(itemId) ?? null) : null;
           card.visualKey = '';
           card.container.visible = Boolean(card.item);
           if (card.item) {
-            refreshCard(card, state);
+            refreshCard(card, state, score);
           }
         });
       }
 
-      title.text = success ? copy.allYarnTitle : copy.timeUpTitle;
-      if (success) {
-        subtitle.text = `${state.collectedYarnIds.length} / ${totalYarn} threads gathered`;
-        prompt.text = state.selectedRewardId
-          ? copy.rewardContinuePrompt
-          : copy.rewardChoosePrompt;
-        buttonLabel.text = copy.continueLabel;
-        button.visible = state.selectedRewardId !== null;
-      } else {
+      if (state.roundPhase === 'victory') {
+        title.text = copy.victoryTitle;
+        subtitle.text = copy.victorySubtitle;
+        prompt.text = copy.victoryPrompt;
+        buttonLabel.text = copy.newRunLabel;
+        button.visible = true;
+      } else if (state.roundPhase === 'failure') {
+        title.text = copy.timeUpTitle;
         subtitle.text = 'The vestments remain unfinished';
         prompt.text = copy.rewardFailurePrompt;
         buttonLabel.text = copy.newRunLabel;
         button.visible = true;
-        cards.forEach((card) => {
-          card.container.visible = false;
-        });
+      } else {
+        const bossReward = state.stage === BOSS_STAGE;
+        title.text = bossReward ? copy.legendaryTitle : copy.allYarnTitle;
+        subtitle.text = `${state.collectedYarnIds.length} / ${level.yarn.length} threads gathered`;
+        if (state.selectedRewardId) {
+          prompt.text = bossReward
+            ? copy.legendaryContinuePrompt
+            : copy.rewardContinuePrompt;
+        } else {
+          prompt.text = bossReward
+            ? copy.legendaryChoosePrompt
+            : copy.rewardChoosePrompt;
+        }
+        buttonLabel.text = bossReward
+          ? copy.completeRunLabel
+          : copy.continueLabel;
+        button.visible = state.selectedRewardId !== null;
       }
 
       const fade = clamp(state.roundOverTimer / OVERLAY_FADE_TIME, 0, 1);
@@ -323,20 +394,23 @@ function drawCardBackground(
   overlayTheme: HudTheme['overlay'],
   selected: boolean
 ): void {
+  const disabled = card.disabled && !selected;
   const fill = selected ? overlayTheme.ornamentPrimary : overlayTheme.panel;
   const border = selected
     ? overlayTheme.ornamentPrimary
-    : card.hovered
-      ? overlayTheme.ornamentSecondary
-      : overlayTheme.panelInnerBorder;
+    : disabled
+      ? overlayTheme.panelInnerBorder
+      : card.hovered
+        ? overlayTheme.ornamentSecondary
+        : overlayTheme.panelInnerBorder;
 
   card.background
     .clear()
     .roundRect(-CARD_WIDTH / 2, -CARD_HEIGHT / 2, CARD_WIDTH, CARD_HEIGHT, 18)
-    .fill({ color: fill, alpha: selected ? 0.2 : 0.72 })
+    .fill({ color: fill, alpha: selected ? 0.2 : disabled ? 0.45 : 0.72 })
     .stroke({
-      width: selected ? 3 : card.hovered ? 2.4 : 1.6,
+      width: selected ? 3 : card.hovered && !disabled ? 2.4 : 1.6,
       color: border,
-      alpha: selected || card.hovered ? 1 : 0.72,
+      alpha: disabled ? 0.4 : selected || card.hovered ? 1 : 0.72,
     });
 }

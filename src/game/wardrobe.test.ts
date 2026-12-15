@@ -116,9 +116,14 @@ describe('wardrobe', () => {
     expect(coveredSlots).toEqual(new Set(WARDROBE_SLOTS));
     expect(new Set(WARDROBE_LAYER_KEYS).size).toBe(WARDROBE_LAYER_KEYS.length);
 
-    const itemLayerKeys = items.flatMap((item) =>
-      item.layers.map((layer) => layer.asset)
+    const itemLayerKeys = new Set(
+      items.flatMap((item) => item.layers.map((layer) => layer.asset))
     );
-    expect([...WARDROBE_LAYER_KEYS].sort()).toEqual(itemLayerKeys.sort());
+    expect(WARDROBE_LAYER_KEYS).toEqual(
+      expect.arrayContaining([...itemLayerKeys])
+    );
+    expect(WARDROBE_LAYER_KEYS).toEqual(
+      expect.arrayContaining(['body-base-fem', 'body-umber-fem'])
+    );
   });
 });

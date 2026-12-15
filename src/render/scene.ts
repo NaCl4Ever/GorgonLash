@@ -1,10 +1,17 @@
 import { Container, Graphics } from 'pixi.js';
 import { PLAYER_HEIGHT, PLAYER_WIDTH } from '../game/constants';
-import type { GameState, Level } from '../game/types';
+import type { PerkId } from '../game/perks';
+import { getStageLevel } from '../game/stages';
+import type { GameState, Level, Yarn } from '../game/types';
 import type { WardrobeItemId, BodyPart } from '../game/wardrobe';
-import type { ThemeAssets, ThemeDefinition } from '../themes/types';
+import type {
+  CollectibleView,
+  ThemeAssets,
+  ThemeDefinition,
+} from '../themes/types';
 import { syncCollectibleView } from './collectible';
 import { createHudView } from './hud';
+import { createPerkOverlay } from './perkOverlay';
 import { createPlayerView } from './player';
 import { createRewardOverlay } from './rewardOverlay';
 import { createWardrobeMenu } from './wardrobeMenu';
@@ -20,14 +27,20 @@ interface Particle {
   spin: number;
 }
 
+interface CollectibleEntry {
+  yarn: Yarn;
+  view: CollectibleView;
+}
+
 export interface GameScene {
   root: Container;
-  sync(state: GameState): void;
+  sync(state: GameState, level?: Level): void;
 }
 
 export interface GameSceneActions {
   onSelectReward(itemId: WardrobeItemId): void;
   onContinue(): void;
+  onSelectPerk(perkId: PerkId): void;
   onToggleWardrobe(): void;
   onUnequip(slot: BodyPart): void;
   onCloseWardrobe(): void;
@@ -99,7 +112,6 @@ function updateParticles(particles: Particle[], dt: number): void {
 export function createGameScene(
   theme: ThemeDefinition,
   assets: ThemeAssets,
-  level: Level,
   actions: GameSceneActions
 ): GameScene {
   const root = new Container();
@@ -108,17 +120,8 @@ export function createGameScene(
   const backdrop = theme.createBackdrop(assets);
   root.addChild(backdrop.container);
 
-  const platformsView = theme.createPlatforms(level, assets);
-  root.addChild(platformsView);
-
-  const decorView = theme.createDecor(level, assets);
-  root.addChild(decorView);
-
-  const collectibleViews = level.yarn.map((yarn, index) => {
-    const view = theme.createCollectible(yarn, index, assets);
-    root.addChild(view.container);
-    return view;
-  });
+  const levelLayer = new Container();
+  root.addChild(levelLayer);
 
   const playerArt = theme.createPlayer(assets);
   const playerView = createPlayerView(playerArt);
@@ -128,12 +131,12 @@ export function createGameScene(
   root.addChild(fxLayer);
 
   const hudView = createHudView(
-    level.yarn.length,
-    level.timeLimit,
     theme.hud,
     theme.copy,
     theme.createHudIcon(assets),
-    { onToggleWardrobe: () => actions.onToggleWardrobe() }
+    {
+      onToggleWardrobe: () => actions.onToggleWardrobe(),
+    }
   );
   root.addChild(hudView.container);
 
@@ -143,19 +146,21 @@ export function createGameScene(
   });
   root.addChild(wardrobeMenu.container);
 
-  const rewardOverlay = createRewardOverlay(
-    theme.hud,
-    theme.copy,
-    playerArt,
-    level.yarn.length,
-    {
-      onSelect: (itemId) => actions.onSelectReward(itemId),
-      onContinue: () => actions.onContinue(),
-    }
-  );
+  const rewardOverlay = createRewardOverlay(theme.hud, theme.copy, playerArt, {
+    onSelect: (itemId) => actions.onSelectReward(itemId),
+    onContinue: () => actions.onContinue(),
+  });
   root.addChild(rewardOverlay.container);
 
+  const perkOverlay = createPerkOverlay(theme.hud, theme.copy, {
+    onSelectPerk: (perkId) => actions.onSelectPerk(perkId),
+  });
+  root.addChild(perkOverlay.container);
+
   const particles: Particle[] = [];
+  let currentStage = 0;
+  let currentLevel: Level = getStageLevel(1);
+  let collectibleEntries: CollectibleEntry[] = [];
   let lastCollected = new Set<string>();
   let lastRespawnCount = 0;
   let lastStatus: GameState['status'] = 'playing';
@@ -168,11 +173,41 @@ export function createGameScene(
     particles.length = 0;
   }
 
+  function buildLevel(level: Level): void {
+    levelLayer
+      .removeChildren()
+      .forEach((child) => child.destroy({ children: true }));
+    levelLayer.addChild(theme.createPlatforms(level, assets));
+    levelLayer.addChild(theme.createDecor(level, assets));
+
+    const entries: CollectibleEntry[] = [];
+    collectibleEntries = entries;
+    level.yarn.forEach((yarn, index) => {
+      const view = theme.createCollectible(yarn, index, assets);
+      levelLayer.addChild(view.container);
+      entries.push({ yarn, view });
+    });
+    currentLevel = level;
+  }
+
+  buildLevel(currentLevel);
+
   return {
     root,
-    sync(state: GameState): void {
+    sync(state: GameState, levelOverride?: Level): void {
+      const targetLevel = levelOverride ?? getStageLevel(state.stage);
+      let forceReset = false;
+      if (targetLevel !== currentLevel || state.stage !== currentStage) {
+        buildLevel(targetLevel);
+        currentStage = state.stage;
+        lastCollected = new Set<string>();
+        lastRespawnCount = state.respawnCount;
+        forceReset = true;
+      }
+
       const time = state.time;
       const resetDetected =
+        forceReset ||
         time < lastTime ||
         (state.status === 'playing' && lastStatus === 'round-over');
       if (resetDetected) {
@@ -184,8 +219,7 @@ export function createGameScene(
       playerView.sync(state);
 
       const collected = new Set(state.collectedYarnIds);
-      level.yarn.forEach((yarn, index) => {
-        const view = collectibleViews[index];
+      collectibleEntries.forEach(({ yarn, view }) => {
         const isCollected = collected.has(yarn.id);
         syncCollectibleView(view, isCollected, time);
         if (isCollected && !lastCollected.has(yarn.id)) {
@@ -246,9 +280,10 @@ export function createGameScene(
       lastTime = time;
 
       updateParticles(particles, dt);
-      hudView.update(state);
+      hudView.update(state, currentLevel);
       wardrobeMenu.update(state);
-      rewardOverlay.update(state);
+      rewardOverlay.update(state, currentLevel);
+      perkOverlay.update(state);
     },
   };
 }

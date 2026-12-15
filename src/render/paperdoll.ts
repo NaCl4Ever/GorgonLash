@@ -1,15 +1,16 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
+import type { DollStyle } from '../game/presentation';
 import { resolveOutfit, type OutfitState } from '../game/wardrobe';
 import type { PlayerArt } from '../themes/types';
 
 export interface OutfitRig {
   container: Container;
-  sync(outfit: OutfitState): void;
+  sync(outfit: OutfitState, dollStyle?: DollStyle): void;
 }
 
 export interface PaperdollView {
   container: Container;
-  sync(outfit: OutfitState): void;
+  sync(outfit: OutfitState, dollStyle?: DollStyle): void;
 }
 
 export function createOutfitRig(art: PlayerArt): OutfitRig {
@@ -19,9 +20,11 @@ export function createOutfitRig(art: PlayerArt): OutfitRig {
 
   return {
     container,
-    sync(outfit: OutfitState): void {
-      const layers = resolveOutfit(outfit);
-      const signature = layers.map((layer) => layer.asset).join('\u001f');
+    sync(outfit: OutfitState, dollStyle: DollStyle = 'masculine'): void {
+      const layers = resolveOutfit(outfit, { dollStyle });
+      const signature = `${dollStyle}\u001f${layers
+        .map((layer) => layer.asset)
+        .join('\u001f')}`;
       if (signature === layerSignature) {
         return;
       }
@@ -60,8 +63,8 @@ export function createPaperdollView(art: PlayerArt, scale = 1): PaperdollView {
 
   return {
     container,
-    sync(outfit: OutfitState): void {
-      rig.sync(outfit);
+    sync(outfit: OutfitState, dollStyle: DollStyle = 'masculine'): void {
+      rig.sync(outfit, dollStyle);
     },
   };
 }

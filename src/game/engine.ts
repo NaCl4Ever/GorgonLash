@@ -23,12 +23,31 @@ import {
   RESPAWN_FLASH_TIME,
   WORLD_WIDTH,
 } from './constants';
-import { LEVEL } from './level';
-import { rollRewardOffer, type RandomSource } from './rewards';
+import {
+  BOSS_STAGE,
+  STAGE_COUNT,
+  getStage,
+  getStageLevel,
+  isLevelUpStage,
+} from './stages';
+import {
+  getDollForPerks,
+  getPerk,
+  getPerkShiftSum,
+  rollPerkOffer,
+  type PerkId,
+} from './perks';
+import { createPresentationScore } from './presentation';
+import {
+  rollLegendaryRewardOffer,
+  rollRewardOffer,
+  type RandomSource,
+} from './rewards';
 import {
   STARTER_OUTFIT,
   cloneOutfit,
   equipWardrobeItem,
+  isWardrobeItemIdEligible,
   resolveOutfit,
   unequipWardrobeItem,
   type WardrobeSlot,
@@ -247,6 +266,19 @@ function createPlayerState(level: Level): PlayerState {
   };
 }
 
+export function getPresentation(state: GameState) {
+  return createPresentationScore(getPerkShiftSum(state.perks));
+}
+
+function refreshDollStyle(state: GameState): void {
+  state.dollStyle = getDollForPerks(state.dollStyle, state.perks);
+}
+
+function createPerkOffer(state: GameState, rng: RandomSource): void {
+  state.perkOffer = rollPerkOffer(state.perks, rng);
+  state.selectedPerkId = null;
+}
+
 export function endRound(
   state: GameState,
   result: RoundResult,
@@ -256,13 +288,34 @@ export function endRound(
   state.roundResult = result;
   state.roundOverTimer = 0;
   state.wardrobeOpen = false;
-  state.rewardOffer =
-    result === 'all-yarn' ? rollRewardOffer(state.outfit, rng) : [];
-  state.selectedRewardId = null;
   state.player.vx = 0;
   state.player.vy = 0;
   state.player.coyoteTimer = 0;
   state.player.jumpBufferTimer = 0;
+  state.selectedRewardId = null;
+  state.selectedPerkId = null;
+
+  if (result !== 'all-yarn') {
+    state.roundPhase = 'failure';
+    state.perkOffer = [];
+    state.rewardOffer = [];
+    return;
+  }
+
+  if (isLevelUpStage(state.stage)) {
+    state.roundPhase = 'perk';
+    state.rewardOffer = [];
+    createPerkOffer(state, rng);
+    return;
+  }
+
+  state.roundPhase = 'reward';
+  state.perkOffer = [];
+  state.rewardOffer = rollRewardOffer(
+    state.outfit,
+    getPresentation(state),
+    rng
+  );
 }
 
 function respawnPlayer(state: GameState, level: Level): void {
@@ -282,14 +335,20 @@ function respawnPlayer(state: GameState, level: Level): void {
   state.respawnFlashTimer = RESPAWN_FLASH_TIME;
 }
 
-export function createInitialState(level: Level = LEVEL): GameState {
+export function createInitialState(level: Level = getStageLevel(1)): GameState {
   return {
     player: createPlayerState(level),
     outfit: cloneOutfit(STARTER_OUTFIT),
     collectedYarnIds: [],
     status: 'playing',
     roundResult: null,
-    round: 1,
+    roundPhase: null,
+    stage: 1,
+    level: 1,
+    perks: [],
+    perkOffer: [],
+    selectedPerkId: null,
+    dollStyle: 'masculine',
     rewardOffer: [],
     selectedRewardId: null,
     wardrobeOpen: false,
@@ -301,24 +360,32 @@ export function createInitialState(level: Level = LEVEL): GameState {
   };
 }
 
-export function resetGame(state: GameState, level: Level = LEVEL): void {
+export function resetGame(
+  state: GameState,
+  level: Level = getStageLevel(1)
+): void {
   Object.assign(state, createInitialState(level));
 }
 
-function resetRoundState(
-  state: GameState,
-  level: Level,
-  incrementRound: boolean
-): void {
+function resetStageState(state: GameState, nextStage: number): void {
+  const level = getStageLevel(nextStage);
   const outfit = state.outfit;
-  const round = state.round + (incrementRound ? 1 : 0);
+  const perks = state.perks;
+  const characterLevel = state.level;
+  const dollStyle = state.dollStyle;
 
   state.player = createPlayerState(level);
   state.outfit = outfit;
   state.collectedYarnIds = [];
   state.status = 'playing';
   state.roundResult = null;
-  state.round = round;
+  state.roundPhase = null;
+  state.stage = nextStage;
+  state.level = characterLevel;
+  state.perks = perks;
+  state.perkOffer = [];
+  state.selectedPerkId = null;
+  state.dollStyle = dollStyle;
   state.rewardOffer = [];
   state.selectedRewardId = null;
   state.wardrobeOpen = false;
@@ -329,40 +396,117 @@ function resetRoundState(
   state.respawnFlashTimer = 0;
 }
 
-export function restartRun(state: GameState, level: Level = LEVEL): void {
-  Object.assign(state, createInitialState(level));
+export function restartRun(state: GameState): void {
+  Object.assign(state, createInitialState(getStageLevel(1)));
 }
 
-export function restartRound(state: GameState, level: Level = LEVEL): void {
-  resetRoundState(state, level, false);
+export function restartRound(
+  state: GameState,
+  level: Level = getStageLevel(state.stage)
+): void {
+  resetStageState(state, state.stage);
+  state.player = createPlayerState(level);
+  state.timeRemaining = level.timeLimit;
 }
 
-export function advanceRound(state: GameState, level: Level = LEVEL): boolean {
+export function choosePerk(
+  state: GameState,
+  perkId: string,
+  rng: RandomSource = Math.random
+): boolean {
+  if (
+    state.status !== 'round-over' ||
+    state.roundPhase !== 'perk' ||
+    state.selectedPerkId !== null ||
+    !state.perkOffer.includes(perkId as PerkId)
+  ) {
+    return false;
+  }
+  const perk = getPerk(perkId);
+  if (!perk) {
+    return false;
+  }
+
+  state.perks = [...state.perks, perk.id as PerkId];
+  state.selectedPerkId = perk.id as PerkId;
+  refreshDollStyle(state);
+
+  if (isLevelUpStage(state.stage)) {
+    state.level = Math.min(STAGE_COUNT, state.level + 1);
+  }
+
+  state.roundPhase = 'reward';
+  state.rewardOffer =
+    state.stage === BOSS_STAGE
+      ? rollLegendaryRewardOffer(state.outfit, rng)
+      : rollRewardOffer(state.outfit, getPresentation(state), rng);
+  state.selectedRewardId = null;
+  return true;
+}
+
+export function advanceRound(state: GameState): boolean {
   if (state.status !== 'round-over') {
     return false;
   }
-  if (state.roundResult !== 'all-yarn') {
-    restartRun(state, level);
+
+  if (state.roundPhase === 'failure') {
+    restartRun(state);
     return true;
   }
+
+  if (state.roundPhase === 'victory') {
+    restartRun(state);
+    return true;
+  }
+
+  if (state.roundPhase === 'perk') {
+    return false;
+  }
+
+  if (state.roundPhase !== 'reward') {
+    return false;
+  }
+
   if (state.rewardOffer.length > 0 && state.selectedRewardId === null) {
     return false;
   }
-  resetRoundState(state, level, true);
+
+  if (state.stage === BOSS_STAGE) {
+    state.roundPhase = 'victory';
+    state.rewardOffer = [];
+    state.selectedRewardId = null;
+    return true;
+  }
+
+  const nextStage = state.stage + 1;
+  resetStageState(state, nextStage);
   return true;
 }
 
 export function chooseReward(state: GameState, itemId: string): boolean {
   if (
     state.status !== 'round-over' ||
-    state.roundResult !== 'all-yarn' ||
+    state.roundPhase !== 'reward' ||
     state.selectedRewardId !== null ||
     !state.rewardOffer.includes(itemId as GameState['rewardOffer'][number])
   ) {
     return false;
   }
+  if (!isWardrobeItemIdEligible(itemId, getPresentation(state))) {
+    return false;
+  }
   state.outfit = equipWardrobeItem(state.outfit, itemId);
   state.selectedRewardId = itemId as GameState['rewardOffer'][number];
+  return true;
+}
+
+export function grantPerk(state: GameState, perkId: string): boolean {
+  const perk = getPerk(perkId);
+  if (!perk || state.perks.includes(perk.id as PerkId)) {
+    return false;
+  }
+  state.perks = [...state.perks, perk.id as PerkId];
+  refreshDollStyle(state);
   return true;
 }
 
@@ -379,7 +523,7 @@ export function toggleWardrobe(state: GameState): void {
 export function stepGame(
   state: GameState,
   input: GameInput,
-  level: Level = LEVEL,
+  level: Level = getStageLevel(state.stage),
   dt: number = FIXED_STEP,
   rng: RandomSource = Math.random
 ): void {
@@ -396,28 +540,42 @@ export function stepGame(
     return;
   }
 
-  if (input.restart) {
-    if (state.status !== 'round-over') {
-      restartRound(state, level);
-    } else if (state.roundResult === 'all-yarn') {
-      advanceRound(state, level);
-    } else {
-      restartRun(state, level);
-    }
-    return;
-  }
-
   if (state.status === 'round-over') {
+    if (input.restart) {
+      if (state.roundPhase === 'reward' || state.roundPhase === 'victory') {
+        advanceRound(state);
+      } else if (state.roundPhase === 'failure') {
+        restartRun(state);
+      }
+      return;
+    }
+
     state.roundOverTimer += dt;
-    if (input.rewardChoice !== null) {
+
+    if (state.roundPhase === 'perk' && input.rewardChoice !== null) {
+      const perkId = state.perkOffer[input.rewardChoice - 1];
+      if (perkId) {
+        choosePerk(state, perkId, rng);
+      }
+    } else if (state.roundPhase === 'reward' && input.rewardChoice !== null) {
       const itemId = state.rewardOffer[input.rewardChoice - 1];
       if (itemId) {
         chooseReward(state, itemId);
       }
     }
+
     if (input.confirm) {
-      advanceRound(state, level);
+      if (state.roundPhase === 'victory' || state.roundPhase === 'failure') {
+        restartRun(state);
+      } else if (state.roundPhase === 'reward') {
+        advanceRound(state);
+      }
     }
+    return;
+  }
+
+  if (input.restart) {
+    restartRound(state, level);
     return;
   }
 
@@ -522,8 +680,10 @@ export function stepGame(
 
 export function snapshotGame(
   state: GameState,
-  level: Level = LEVEL
+  level: Level = getStageLevel(state.stage)
 ): GameSnapshot {
+  const presentation = getPresentation(state);
+  const stage = getStage(state.stage);
   return {
     status: state.status,
     player: {
@@ -535,13 +695,26 @@ export function snapshotGame(
       grounded: state.player.grounded,
     },
     outfit: cloneOutfit(state.outfit),
-    outfitLayers: resolveOutfit(state.outfit).map((layer) => layer.asset),
+    outfitLayers: resolveOutfit(state.outfit, {
+      dollStyle: state.dollStyle,
+    }).map((layer) => layer.asset),
     collectedYarnIds: [...state.collectedYarnIds],
     yarnTotal: level.yarn.length,
     timeLimit: level.timeLimit,
     timeRemaining: state.timeRemaining,
     roundResult: state.roundResult,
-    round: state.round,
+    roundPhase: state.roundPhase,
+    stage: state.stage,
+    stageTotal: STAGE_COUNT,
+    stageName: stage.name,
+    stageKind: stage.kind,
+    level: state.level,
+    perks: [...state.perks],
+    perkOffer: [...state.perkOffer],
+    selectedPerkId: state.selectedPerkId,
+    mascPercent: presentation.mascPercent,
+    femPercent: presentation.femPercent,
+    dollStyle: state.dollStyle,
     rewardOffer: [...state.rewardOffer],
     selectedRewardId: state.selectedRewardId,
     wardrobeOpen: state.wardrobeOpen,

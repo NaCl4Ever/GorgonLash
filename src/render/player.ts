@@ -26,7 +26,7 @@ export function createPlayerView(art: PlayerArt): PlayerView {
   return {
     container,
     sync(state: GameState): void {
-      outfitRig.sync(state.outfit);
+      outfitRig.sync(state.outfit, state.dollStyle);
 
       const player = state.player;
       const centerX = player.x + PLAYER_WIDTH / 2;

@@ -12,9 +12,13 @@ import {
   WORLD_WIDTH,
 } from './constants';
 import {
+  advanceRound,
+  choosePerk,
   chooseReward,
   createInitialState,
   endRound,
+  getPresentation,
+  grantPerk,
   resetGame,
   snapshotGame,
   stepGame,
@@ -22,8 +26,15 @@ import {
   unequipSlot,
 } from './engine';
 import { LEVEL } from './level';
+import { getPresentationForPerks } from './perks';
+import { STAGES, getStageLevel } from './stages';
 import type { GameInput, GameState, Level } from './types';
-import { STARTER_OUTFIT, equipWardrobeItem, getWardrobeItem } from './wardrobe';
+import {
+  STARTER_OUTFIT,
+  equipWardrobeItem,
+  getWardrobeItem,
+  isWardrobeItemEligible,
+} from './wardrobe';
 
 const FLOOR_TOP = 500;
 const FLOOR_Y = FLOOR_TOP - PLAYER_HEIGHT;
@@ -565,7 +576,7 @@ describe('Timed yarn rounds', () => {
 
     const snapshot = snapshotGame(state, LEVEL);
     expect(snapshot.status).toBe('playing');
-    expect(snapshot.round).toBe(1);
+    expect(snapshot.stage).toBe(1);
     expect(snapshot.outfit).toMatchObject({
       upperBody: 'vestment-gold',
       accessory: 'cape-rose',
@@ -609,7 +620,9 @@ describe('Timed yarn rounds', () => {
     settle(state, level);
     run(state, input({ right: true }), 1.2, level);
 
-    const offered = state.rewardOffer[0];
+    const offered = state.rewardOffer.find((itemId) =>
+      isWardrobeItemEligible(getWardrobeItem(itemId)!, getPresentation(state))
+    )!;
     const item = getWardrobeItem(offered);
     expect(item).toBeDefined();
     expect(chooseReward(state, offered)).toBe(true);
@@ -623,18 +636,19 @@ describe('Timed yarn rounds', () => {
 
     const nextRound = snapshotGame(state, level);
     expect(nextRound.status).toBe('playing');
-    expect(nextRound.round).toBe(2);
+    expect(nextRound.stage).toBe(2);
     expect(nextRound.outfit[item!.slot]).toBe(offered);
     expect(nextRound.rewardOffer).toEqual([]);
     expect(nextRound.selectedRewardId).toBeNull();
     expect(nextRound.collectedYarnIds).toEqual([]);
-    expect(nextRound.timeRemaining).toBe(level.timeLimit);
+    expect(nextRound.timeRemaining).toBe(getStageLevel(2).timeLimit);
   });
 
   it('replaces an item already occupying a reward slot', () => {
     const state = createInitialState(LEVEL);
     state.status = 'round-over';
     state.roundResult = 'all-yarn';
+    state.roundPhase = 'reward';
     state.rewardOffer = ['trousers-slate'];
 
     expect(chooseReward(state, 'trousers-slate')).toBe(true);
@@ -654,7 +668,12 @@ describe('Timed yarn rounds', () => {
 
     const snapshot = snapshotGame(state, LEVEL);
     expect(snapshot.status).toBe('playing');
-    expect(snapshot.round).toBe(1);
+    expect(snapshot.stage).toBe(1);
+    expect(snapshot.level).toBe(1);
+    expect(snapshot.perks).toEqual([]);
+    expect(snapshot.mascPercent).toBe(50);
+    expect(snapshot.femPercent).toBe(50);
+    expect(snapshot.dollStyle).toBe('masculine');
     expect(snapshot.outfit).toEqual(STARTER_OUTFIT);
     expect(snapshot.timeRemaining).toBe(LEVEL.timeLimit);
   });
@@ -700,10 +719,178 @@ describe('Timed yarn rounds', () => {
 
     expect(state.collectedYarnIds).toEqual([]);
     expect(state.outfit).toEqual(STARTER_OUTFIT);
-    expect(state.round).toBe(1);
+    expect(state.stage).toBe(1);
+    expect(state.perks).toEqual([]);
     expect(state.player.x).toBe(LEVEL.spawn.x);
     expect(state.time).toBe(0);
     expect(state.timeRemaining).toBe(LEVEL.timeLimit);
+  });
+});
+
+describe('Phase 1 progression, perks, and presentation', () => {
+  it('advances a normal stage clear through reward selection to the next stage', () => {
+    const state = createInitialState(LEVEL);
+    endRound(state, 'all-yarn', () => 0.2);
+
+    expect(state.stage).toBe(1);
+    expect(state.roundPhase).toBe('reward');
+    expect(state.rewardOffer).toHaveLength(3);
+
+    const offered = state.rewardOffer.find((itemId) =>
+      isWardrobeItemEligible(getWardrobeItem(itemId)!, getPresentation(state))
+    )!;
+    const item = getWardrobeItem(offered)!;
+    expect(chooseReward(state, offered)).toBe(true);
+    expect(advanceRound(state)).toBe(true);
+
+    const snapshot = snapshotGame(state, getStageLevel(2));
+    expect(snapshot.status).toBe('playing');
+    expect(snapshot.stage).toBe(2);
+    expect(snapshot.level).toBe(1);
+    expect(snapshot.perks).toEqual([]);
+    expect(snapshot.outfit[item.slot]).toBe(offered);
+    expect(snapshot.mascPercent).toBe(50);
+    expect(snapshot.femPercent).toBe(50);
+    expect(snapshot.dollStyle).toBe('masculine');
+    expect(snapshot.collectedYarnIds).toEqual([]);
+    expect(snapshot.timeRemaining).toBe(getStageLevel(2).timeLimit);
+  });
+
+  it('offers a perk after stage 3, levels up on selection, and evaluates rewards with the new score', () => {
+    const state = createInitialState(LEVEL);
+    state.stage = 3;
+    endRound(state, 'all-yarn', () => 0.2);
+
+    expect(state.roundPhase).toBe('perk');
+    expect(state.rewardOffer).toEqual([]);
+    expect(state.perkOffer).toHaveLength(3);
+    const femPerk = state.perkOffer.find(
+      (perkId) => (getPresentationForPerks([perkId]).femPercent ?? 50) > 50
+    );
+    expect(femPerk).toBeDefined();
+    expect(choosePerk(state, femPerk!)).toBe(true);
+
+    expect(state.level).toBe(2);
+    expect(state.perks).toContain(femPerk);
+    expect(state.roundPhase).toBe('reward');
+    expect(state.rewardOffer).toHaveLength(3);
+    expect(state.selectedPerkId).toBe(femPerk);
+
+    const snapshot = snapshotGame(state, getStageLevel(3));
+    expect(snapshot.femPercent).toBeGreaterThan(50);
+    expect(snapshot.mascPercent).toBeLessThan(50);
+    expect(snapshot.dollStyle).toBe('feminine');
+    expect(snapshot.outfitLayers[0]).toBe('body-base-fem');
+  });
+
+  it('levels up again after stages 6 and 9 and finishes with legendary reward and victory', () => {
+    const state = createInitialState(LEVEL);
+    state.stage = 9;
+    state.level = 3;
+    state.perks = ['devoted-stitch', 'iron-thread'];
+    endRound(state, 'all-yarn', () => 0.2);
+
+    expect(state.roundPhase).toBe('perk');
+    expect(state.perkOffer).toHaveLength(3);
+    expect(choosePerk(state, state.perkOffer[0], () => 0.2)).toBe(true);
+    expect(state.level).toBe(4);
+    expect(state.stage).toBe(9);
+    expect(state.roundPhase).toBe('reward');
+
+    const legendaryOffer = state.rewardOffer;
+    expect(legendaryOffer.length).toBeGreaterThan(0);
+    for (const itemId of legendaryOffer) {
+      expect(getWardrobeItem(itemId)?.legendary).toBe(true);
+    }
+
+    expect(chooseReward(state, legendaryOffer[0])).toBe(true);
+    expect(state.outfit[getWardrobeItem(legendaryOffer[0])!.slot]).toBe(
+      legendaryOffer[0]
+    );
+    expect(advanceRound(state)).toBe(true);
+    expect(state.roundPhase).toBe('victory');
+    expect(state.rewardOffer).toEqual([]);
+
+    stepGame(state, input({ confirm: true }), getStageLevel(9));
+    const fresh = snapshotGame(state, getStageLevel(1));
+    expect(fresh.status).toBe('playing');
+    expect(fresh.stage).toBe(1);
+    expect(fresh.level).toBe(1);
+    expect(fresh.perks).toEqual([]);
+    expect(fresh.outfit).toEqual(STARTER_OUTFIT);
+    expect(fresh.mascPercent).toBe(50);
+    expect(fresh.femPercent).toBe(50);
+    expect(fresh.dollStyle).toBe('masculine');
+  });
+
+  it('gates reward selection by clothing requirements while keeping equipped items', () => {
+    const state = createInitialState(LEVEL);
+    state.status = 'round-over';
+    state.roundResult = 'all-yarn';
+    state.roundPhase = 'reward';
+    state.rewardOffer = ['vestment-gold', 'chemise-linen'];
+
+    expect(chooseReward(state, 'vestment-gold')).toBe(false);
+    expect(state.outfit.upperBody).toBeUndefined();
+    expect(chooseReward(state, 'chemise-linen')).toBe(true);
+    expect(state.outfit.underUpper).toBe('chemise-linen');
+
+    expect(grantPerk(state, 'devoted-stitch')).toBe(true);
+    expect(getPresentationForPerks(state.perks).femPercent).toBe(62);
+    expect(state.dollStyle).toBe('feminine');
+
+    const rewarded = createInitialState(LEVEL);
+    rewarded.status = 'round-over';
+    rewarded.roundResult = 'all-yarn';
+    rewarded.roundPhase = 'reward';
+    rewarded.perks = ['devoted-stitch'];
+    rewarded.rewardOffer = ['vestment-gold'];
+    expect(chooseReward(rewarded, 'vestment-gold')).toBe(true);
+    expect(rewarded.outfit.upperBody).toBe('vestment-gold');
+
+    rewarded.perks = ['devoted-stitch', 'iron-thread', 'stone-weave'];
+    expect(getPresentationForPerks(rewarded.perks).mascPercent).toBe(56);
+    expect(rewarded.outfit.upperBody).toBe('vestment-gold');
+  });
+
+  it('keeps the current doll inside the deadband when perks balance out', () => {
+    const state = createInitialState(LEVEL);
+    expect(grantPerk(state, 'devoted-stitch')).toBe(true);
+    expect(state.dollStyle).toBe('feminine');
+
+    expect(grantPerk(state, 'grit-knot')).toBe(true);
+    const balanced = getPresentationForPerks(state.perks);
+    expect(balanced.mascPercent).toBe(50);
+    expect(balanced.femPercent).toBe(50);
+    expect(state.dollStyle).toBe('feminine');
+
+    expect(grantPerk(state, 'stone-weave')).toBe(true);
+    expect(state.dollStyle).toBe('masculine');
+  });
+
+  it('resets stage, level, perks, outfit, and score after a time-up on a later stage', () => {
+    const state = createInitialState(LEVEL);
+    state.stage = 5;
+    state.level = 2;
+    state.perks = ['devoted-stitch'];
+    state.dollStyle = 'feminine';
+    state.outfit = equipWardrobeItem(state.outfit, 'vestment-gold');
+
+    endRound(state, 'time-up');
+    expect(state.roundPhase).toBe('failure');
+    expect(state.rewardOffer).toEqual([]);
+
+    stepGame(state, input({ restart: true }), getStageLevel(5));
+    const fresh = snapshotGame(state, getStageLevel(1));
+    expect(fresh.status).toBe('playing');
+    expect(fresh.stage).toBe(1);
+    expect(fresh.level).toBe(1);
+    expect(fresh.perks).toEqual([]);
+    expect(fresh.outfit).toEqual(STARTER_OUTFIT);
+    expect(fresh.mascPercent).toBe(50);
+    expect(fresh.femPercent).toBe(50);
+    expect(fresh.dollStyle).toBe('masculine');
+    expect(STAGES).toHaveLength(9);
   });
 });
 

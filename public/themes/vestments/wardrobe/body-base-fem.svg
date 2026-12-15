@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="104" viewBox="0 0 80 104">
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- arms -->
+    <path d="M 30 47.5 Q 26 50 25 57 L 23.8 68.5 Q 23.3 72.5 26.5 73 Q 29.5 73.4 30 69.5 L 31.4 58 Z" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+    <path d="M 50 47.5 Q 54 50 55 57 L 56.2 68.5 Q 56.7 72.5 53.5 73 Q 50.5 73.4 50 69.5 L 48.6 58 Z" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+    <circle cx="25" cy="73.2" r="4" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+    <circle cx="55" cy="73.2" r="4" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+
+    <!-- legs and feet -->
+    <path d="M 32.5 66 Q 31.5 79 31.8 92.5 Q 31.7 95.2 34.3 95.2 L 37.2 95.2 Q 39.2 95.2 39.2 92.4 L 39 66 Z" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+    <path d="M 41 66 L 40.8 92.4 Q 40.8 95.2 42.8 95.2 L 45.7 95.2 Q 48.3 95.2 48.2 92.5 Q 48.5 79 47.5 66 Z" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+    <path d="M 31.8 92.8 L 29.8 97.2 Q 28.8 100 31.5 100 L 36.8 100 Q 39.8 100 39.5 96.2 L 39.2 92.8 Z" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+    <path d="M 40.8 92.8 L 40.5 96.2 Q 40.2 100 43.2 100 L 48.8 100 Q 51.5 100 50.5 97.2 L 48.2 92.8 Z" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+
+    <!-- torso with softer waist and fuller hips -->
+    <path d="M 30.5 46 Q 40 42 49.5 46 Q 50.4 55 48.4 62.5 Q 51.8 67.5 50 72 Q 40 75 30 72 Q 28.2 67.5 31.6 62.5 Q 29.6 55 30.5 46 Z" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+    <path d="M 31.8 69.2 Q 40 72.2 48.2 69.2 L 47.8 73 Q 40 75.5 32.2 73 Z" fill="#cf8f6f" opacity="0.5" />
+
+    <!-- neck and ears -->
+    <path d="M 36.4 39 L 36.4 47 Q 40 49 43.6 47 L 43.6 39 Z" fill="#cf8f6f" stroke="#5a3348" stroke-width="1.6" />
+    <ellipse cx="25.2" cy="29.5" rx="2.6" ry="4" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+    <ellipse cx="54.8" cy="29.5" rx="2.6" ry="4" fill="#e8b48f" stroke="#5a3348" stroke-width="1.8" />
+
+    <!-- head -->
+    <path d="M 40 11.5 C 49 11.5 54.8 17.5 54.8 27.2 C 54.8 37.2 49 44.6 40 44.6 C 31 44.6 25.2 37.2 25.2 27.2 C 25.2 17.5 31 11.5 40 11.5 Z" fill="#e8b48f" stroke="#5a3348" stroke-width="2" />
+
+    <!-- face -->
+    <ellipse cx="30.8" cy="35" rx="3.5" ry="1.9" fill="#f48f8f" opacity="0.46" />
+    <ellipse cx="49.2" cy="35" rx="3.5" ry="1.9" fill="#f48f8f" opacity="0.46" />
+    <ellipse cx="34.3" cy="29" rx="1.9" ry="2.6" fill="#2a1b3d" />
+    <ellipse cx="45.7" cy="29" rx="1.9" ry="2.6" fill="#2a1b3d" />
+    <circle cx="33.8" cy="28.1" r="0.7" fill="#ffffff" />
+    <circle cx="45.2" cy="28.1" r="0.7" fill="#ffffff" />
+    <path d="M 31.2 25 Q 34 22.7 36.8 24.5" fill="none" stroke="#7a4352" stroke-width="1.2" />
+    <path d="M 43.2 24.5 Q 46 22.7 48.8 25" fill="none" stroke="#7a4352" stroke-width="1.2" />
+    <path d="M 31.5 27 L 30.4 26.1 M 48.5 27 L 49.6 26.1" fill="none" stroke="#5a3348" stroke-width="1" />
+    <path d="M 40 31.5 Q 39.1 34 40.5 34.8" fill="none" stroke="#b77b61" stroke-width="1.2" />
+    <path d="M 36.4 38.1 Q 40 41.5 43.6 38.1" fill="none" stroke="#a84a62" stroke-width="1.7" />
+  </g>
+</svg>

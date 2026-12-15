@@ -1,3 +1,5 @@
+import type { PerkId } from './perks';
+import type { DollStyle } from './presentation';
 import type { OutfitState, WardrobeItemId } from './wardrobe';
 
 export interface Point {
@@ -59,13 +61,21 @@ export type GameStatus = 'playing' | 'round-over';
 
 export type RoundResult = 'all-yarn' | 'time-up';
 
+export type RoundPhase = 'perk' | 'reward' | 'victory' | 'failure';
+
 export interface GameState {
   player: PlayerState;
   outfit: OutfitState;
   collectedYarnIds: string[];
   status: GameStatus;
   roundResult: RoundResult | null;
-  round: number;
+  roundPhase: RoundPhase | null;
+  stage: number;
+  level: number;
+  perks: PerkId[];
+  perkOffer: PerkId[];
+  selectedPerkId: PerkId | null;
+  dollStyle: DollStyle;
   rewardOffer: WardrobeItemId[];
   selectedRewardId: WardrobeItemId | null;
   wardrobeOpen: boolean;
@@ -93,7 +103,18 @@ export interface GameSnapshot {
   timeLimit: number;
   timeRemaining: number;
   roundResult: RoundResult | null;
-  round: number;
+  roundPhase: RoundPhase | null;
+  stage: number;
+  stageTotal: number;
+  stageName: string;
+  stageKind: 'standard' | 'boss';
+  level: number;
+  perks: PerkId[];
+  perkOffer: PerkId[];
+  selectedPerkId: PerkId | null;
+  mascPercent: number;
+  femPercent: number;
+  dollStyle: DollStyle;
   rewardOffer: WardrobeItemId[];
   selectedRewardId: WardrobeItemId | null;
   wardrobeOpen: boolean;
@@ -105,8 +126,12 @@ export interface GameSnapshot {
 export interface GameDebug {
   readonly activeThemeId: string;
   getSnapshot(): GameSnapshot;
-  equipItem(itemId: string): void;
+  equipItem(itemId: string): boolean;
+  grantPerk(perkId: string): boolean;
   endRound(result: RoundResult): void;
+  choosePerk(perkId: string): boolean;
+  chooseReward(itemId: string): boolean;
+  continueRound(): boolean;
 }
 
 declare global {

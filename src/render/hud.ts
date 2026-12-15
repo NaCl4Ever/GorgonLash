@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { WORLD_WIDTH } from '../game/constants';
-import type { GameState } from '../game/types';
+import type { GameState, Level } from '../game/types';
 import type { HudTheme, ThemeCopy } from '../themes/types';
 import { createTextStyle } from './text';
 
@@ -13,7 +13,7 @@ export interface HudActions {
 
 export interface HudView {
   container: Container;
-  update(state: GameState): void;
+  update(state: GameState, level: Level): void;
 }
 
 function easeOutCubic(value: number): number {
@@ -29,8 +29,6 @@ function formatTime(seconds: number): string {
 }
 
 export function createHudView(
-  totalYarn: number,
-  timeLimit: number,
   hud: HudTheme,
   copy: ThemeCopy,
   collectibleIcon: Container,
@@ -51,6 +49,20 @@ export function createHudView(
   });
   subtitle.position.set(27, 55);
   subtitle.alpha = 0.92;
+
+  const stageText = new Text({
+    text: '',
+    anchor: 0.5,
+    style: createTextStyle(styles.collectibleLabel),
+  });
+  stageText.position.set(WORLD_WIDTH / 2, 18);
+
+  const levelText = new Text({
+    text: '',
+    anchor: 0.5,
+    style: createTextStyle(styles.collectibleLabel),
+  });
+  levelText.position.set(WORLD_WIDTH / 2, 34);
 
   const timerView = new Container();
   timerView.position.set(558, 43);
@@ -74,7 +86,7 @@ export function createHudView(
   timerLabel.position.set(0, -15);
 
   const timerValue = new Text({
-    text: formatTime(timeLimit),
+    text: formatTime(0),
     style: createTextStyle(styles.timerValue),
   });
   timerValue.anchor.set(0.5, 0);
@@ -105,7 +117,7 @@ export function createHudView(
   counterLabel.position.set(-28, -15);
 
   const counterValue = new Text({
-    text: `0 / ${totalYarn}`,
+    text: '0 / 0',
     style: createTextStyle(styles.counterValue),
   });
   counterValue.position.set(-28, -2);
@@ -159,6 +171,8 @@ export function createHudView(
     wardrobeButton,
     title,
     subtitle,
+    stageText,
+    levelText,
     timerView,
     counterView
   );
@@ -168,7 +182,7 @@ export function createHudView(
 
   return {
     container,
-    update(state: GameState): void {
+    update(state: GameState, level: Level): void {
       const count = state.collectedYarnIds.length;
 
       if (lastCount >= 0 && count > lastCount) {
@@ -179,7 +193,10 @@ export function createHudView(
       }
       lastCount = count;
 
-      counterValue.text = `${count} / ${totalYarn}`;
+      stageText.text = `${copy.stageLabel} ${state.stage} / 9`;
+      levelText.text = `${copy.levelLabel} ${state.level}`;
+
+      counterValue.text = `${count} / ${level.yarn.length}`;
       const sinceCollect = state.time - lastCollectTime;
       const collectPulse =
         sinceCollect >= 0 && sinceCollect < 0.28 ? 1 - sinceCollect / 0.28 : 0;

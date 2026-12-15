@@ -1,3 +1,10 @@
+import {
+  meetsGenderRequirement,
+  type DollStyle,
+  type GenderRequirement,
+  type PresentationScore,
+} from './presentation';
+
 export const BODY_PARTS = [
   'head',
   'upperBody',
@@ -38,7 +45,15 @@ export interface WardrobeItem {
   readonly name: string;
   readonly slot: WardrobeSlot;
   readonly layers: readonly WardrobeLayer[];
+  readonly requirement?: GenderRequirement;
+  readonly legendary?: boolean;
 }
+
+/** Feminine paperdoll variants mapped from each base skin asset. */
+export const FEMININE_BODY_ASSETS: Readonly<Record<string, string>> = {
+  'body-base': 'body-base-fem',
+  'body-umber': 'body-umber-fem',
+};
 
 export type OutfitState = Readonly<Partial<Record<WardrobeSlot, string>>>;
 
@@ -90,6 +105,7 @@ export const WARDROBE_ITEMS = {
       { asset: 'hair-long-back', z: LAYER_Z.hairBack },
       { asset: 'hair-long-front', z: LAYER_Z.hairFront },
     ],
+    requirement: { side: 'fem', threshold: 55 },
   },
   'chemise-linen': {
     id: 'chemise-linen',
@@ -102,6 +118,7 @@ export const WARDROBE_ITEMS = {
     name: 'Rose Shift',
     slot: 'underUpper',
     layers: [{ asset: 'shift-rose', z: LAYER_Z.underUpper }],
+    requirement: { side: 'fem', threshold: 55 },
   },
   'tunic-linen': {
     id: 'tunic-linen',
@@ -114,6 +131,7 @@ export const WARDROBE_ITEMS = {
     name: 'Gilded Vestment',
     slot: 'upperBody',
     layers: [{ asset: 'vestment-gold', z: LAYER_Z.upperBody }],
+    requirement: { side: 'fem', threshold: 60 },
   },
   'trousers-wool': {
     id: 'trousers-wool',
@@ -138,6 +156,7 @@ export const WARDROBE_ITEMS = {
     name: 'Wool Hose',
     slot: 'underLower',
     layers: [{ asset: 'hose-wool', z: LAYER_Z.underLower }],
+    requirement: { side: 'masc', threshold: 55 },
   },
   'sandals-straw': {
     id: 'sandals-straw',
@@ -150,18 +169,21 @@ export const WARDROBE_ITEMS = {
     name: 'Pilgrim Boots',
     slot: 'shoes',
     layers: [{ asset: 'boots-pilgrim', z: LAYER_Z.shoes }],
+    requirement: { side: 'masc', threshold: 60 },
   },
   'cape-rose': {
     id: 'cape-rose',
     name: 'Rose Mantle',
     slot: 'accessory',
     layers: [{ asset: 'cape-rose', z: LAYER_Z.accessoryBack }],
+    requirement: { side: 'fem', threshold: 55 },
   },
   'circlet-gold': {
     id: 'circlet-gold',
     name: 'Gilded Circlet',
     slot: 'accessory',
     layers: [{ asset: 'circlet-gold', z: LAYER_Z.head }],
+    requirement: { side: 'fem', threshold: 60 },
   },
   'gloves-linen': {
     id: 'gloves-linen',
@@ -169,16 +191,45 @@ export const WARDROBE_ITEMS = {
     slot: 'accessory',
     layers: [{ asset: 'gloves-linen', z: LAYER_Z.accessoryHands }],
   },
+  'crown-starlight': {
+    id: 'crown-starlight',
+    name: 'Starlight Crown',
+    slot: 'head',
+    layers: [{ asset: 'crown-starlight', z: LAYER_Z.head }],
+    legendary: true,
+  },
+  'vestment-celestial': {
+    id: 'vestment-celestial',
+    name: 'Celestial Vestment',
+    slot: 'upperBody',
+    layers: [{ asset: 'vestment-celestial', z: LAYER_Z.upperBody }],
+    legendary: true,
+  },
+  'mantle-aurora': {
+    id: 'mantle-aurora',
+    name: 'Aurora Mantle',
+    slot: 'accessory',
+    layers: [{ asset: 'mantle-aurora', z: LAYER_Z.accessoryBack }],
+    legendary: true,
+  },
+  'boots-aurora': {
+    id: 'boots-aurora',
+    name: 'Aurora Boots',
+    slot: 'shoes',
+    layers: [{ asset: 'boots-aurora', z: LAYER_Z.shoes }],
+    legendary: true,
+  },
 } as const satisfies Record<string, WardrobeItem>;
 
 export type WardrobeItemId = keyof typeof WARDROBE_ITEMS;
 
 export const WARDROBE_LAYER_KEYS: readonly string[] = [
-  ...new Set(
-    Object.values(WARDROBE_ITEMS).flatMap((item) =>
+  ...new Set([
+    ...Object.values(WARDROBE_ITEMS).flatMap((item) =>
       item.layers.map((layer) => layer.asset)
-    )
-  ),
+    ),
+    ...Object.values(FEMININE_BODY_ASSETS),
+  ]),
 ];
 
 /** Undergarment slots hidden when their outer garment slot is occupied. */
@@ -216,6 +267,21 @@ export function equipWardrobeItem(
   return { ...outfit, [item.slot]: item.id };
 }
 
+export function isWardrobeItemEligible(
+  item: WardrobeItem,
+  score: PresentationScore
+): boolean {
+  return !item.requirement || meetsGenderRequirement(item.requirement, score);
+}
+
+export function isWardrobeItemIdEligible(
+  itemId: string,
+  score: PresentationScore
+): boolean {
+  const item = getWardrobeItem(itemId);
+  return item ? isWardrobeItemEligible(item, score) : false;
+}
+
 export function unequipWardrobeItem(
   outfit: OutfitState,
   slot: WardrobeSlot
@@ -239,7 +305,10 @@ export function cloneOutfit(outfit: OutfitState): OutfitState {
 
 export function resolveOutfit(
   outfit: OutfitState,
-  options: { includeCoveredUndergarments?: boolean } = {}
+  options: {
+    includeCoveredUndergarments?: boolean;
+    dollStyle?: DollStyle;
+  } = {}
 ): ResolvedWardrobeLayer[] {
   const layers: Array<
     ResolvedWardrobeLayer & { slotIndex: number; layerIndex: number }
@@ -270,8 +339,12 @@ export function resolveOutfit(
     }
 
     item.layers.forEach((layer, layerIndex) => {
+      const asset =
+        slot === 'base' && options.dollStyle === 'feminine'
+          ? (FEMININE_BODY_ASSETS[layer.asset] ?? layer.asset)
+          : layer.asset;
       layers.push({
-        asset: layer.asset,
+        asset,
         itemId: item.id,
         slot,
         z: layer.z,
