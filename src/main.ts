@@ -7,7 +7,16 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './game/constants';
-import { createInitialState, snapshotGame, stepGame } from './game/engine';
+import {
+  advanceRound,
+  chooseReward,
+  createInitialState,
+  endRound,
+  snapshotGame,
+  stepGame,
+  toggleWardrobe,
+  unequipSlot,
+} from './game/engine';
 import { LEVEL } from './game/level';
 import { equipWardrobeItem } from './game/wardrobe';
 import { InputController } from './input';
@@ -60,10 +69,25 @@ async function main(): Promise<void> {
     });
     app = nextApp;
 
-    const scene = createGameScene(preloaded.theme, preloaded.assets, LEVEL);
-    nextApp.stage.addChild(scene.root);
-
     const state = createInitialState(LEVEL);
+    const scene = createGameScene(preloaded.theme, preloaded.assets, LEVEL, {
+      onSelectReward: (itemId): void => {
+        chooseReward(state, itemId);
+      },
+      onContinue: (): void => {
+        advanceRound(state, LEVEL);
+      },
+      onToggleWardrobe: (): void => {
+        toggleWardrobe(state);
+      },
+      onUnequip: (slot): void => {
+        unequipSlot(state, slot);
+      },
+      onCloseWardrobe: (): void => {
+        state.wardrobeOpen = false;
+      },
+    });
+    nextApp.stage.addChild(scene.root);
     scene.sync(state);
 
     const input = new InputController(window);
@@ -96,6 +120,10 @@ async function main(): Promise<void> {
       getSnapshot: () => snapshotGame(state, LEVEL),
       equipItem: (itemId: string): void => {
         state.outfit = equipWardrobeItem(state.outfit, itemId);
+        scene.sync(state);
+      },
+      endRound: (result): void => {
+        endRound(state, result);
         scene.sync(state);
       },
     };

@@ -1,26 +1,23 @@
-import { Container, Graphics, Text } from 'pixi.js';
-import { WORLD_HEIGHT, WORLD_WIDTH } from '../game/constants';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
+import { WORLD_WIDTH } from '../game/constants';
 import type { GameState } from '../game/types';
-import type { HudTextStyle, HudTheme, ThemeCopy } from '../themes/types';
+import type { HudTheme, ThemeCopy } from '../themes/types';
+import { createTextStyle } from './text';
 
-const OVERLAY_PANEL_SCALE_MIN = 0.92;
-const OVERLAY_FADE_TIME = 0.35;
-const OVERLAY_POP_TIME = 0.4;
 const LOW_TIME_WARNING_SECONDS = 10;
-const CONTROLS_HINT =
-  'A / D  move   ·   W  jump   ·   S  drop + fast-fall   ·   R  restart';
+const CONTROLS_HINT = 'A / D move · W jump · S drop · Tab wardrobe · R restart';
+
+export interface HudActions {
+  onToggleWardrobe(): void;
+}
 
 export interface HudView {
   container: Container;
   update(state: GameState): void;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
 function easeOutCubic(value: number): number {
-  const inverse = 1 - clamp(value, 0, 1);
+  const inverse = 1 - Math.min(Math.max(value, 0), 1);
   return 1 - inverse * inverse * inverse;
 }
 
@@ -31,42 +28,16 @@ function formatTime(seconds: number): string {
   return `${minutes}:${remainder.toString().padStart(2, '0')}`;
 }
 
-function createTextStyle(style: HudTextStyle) {
-  return {
-    fontFamily: style.fontFamily,
-    fontSize: style.fontSize,
-    fontWeight: style.fontWeight,
-    fill: style.fill,
-    ...(style.letterSpacing !== undefined
-      ? { letterSpacing: style.letterSpacing }
-      : {}),
-    ...(style.stroke
-      ? { stroke: { color: style.stroke.color, width: style.stroke.width } }
-      : {}),
-    ...(style.dropShadow
-      ? {
-          dropShadow: {
-            color: style.dropShadow.color,
-            alpha: style.dropShadow.alpha,
-            blur: style.dropShadow.blur,
-            distance: style.dropShadow.distance,
-            angle: style.dropShadow.angle,
-          },
-        }
-      : {}),
-    ...(style.padding !== undefined ? { padding: style.padding } : {}),
-  };
-}
-
 export function createHudView(
   totalYarn: number,
   timeLimit: number,
   hud: HudTheme,
   copy: ThemeCopy,
-  collectibleIcon: Container
+  collectibleIcon: Container,
+  actions: HudActions
 ): HudView {
   const container = new Container();
-  const { styles, counter, hintBar, overlay: overlayTheme } = hud;
+  const { styles, counter, hintBar } = hud;
 
   const title = new Text({
     text: copy.title,
@@ -149,7 +120,7 @@ export function createHudView(
   const hintContainer = new Container();
   hintContainer.position.set(WORLD_WIDTH / 2, 574);
   const hintBackground = new Graphics()
-    .roundRect(-288, -15, 576, 30, 15)
+    .roundRect(-280, -15, 560, 30, 15)
     .fill({ color: hintBar.background, alpha: hintBar.backgroundAlpha })
     .stroke({ width: 1.5, color: hintBar.border, alpha: hintBar.borderAlpha });
   const hintText = new Text({
@@ -159,67 +130,37 @@ export function createHudView(
   });
   hintContainer.addChild(hintBackground, hintText);
 
-  const overlay = new Container();
-  overlay.visible = false;
-  overlay.alpha = 0;
-
-  const dim = new Graphics()
-    .rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
-    .fill({ color: overlayTheme.dim, alpha: overlayTheme.dimAlpha });
-
-  const panel = new Container();
-  panel.position.set(WORLD_WIDTH / 2, 300);
-
-  const panelBackground = new Graphics()
-    .roundRect(-280, -118, 560, 236, 28)
-    .fill({ color: overlayTheme.panel, alpha: overlayTheme.panelAlpha })
-    .stroke({ width: 3, color: overlayTheme.panelBorder })
-    .roundRect(-270, -108, 540, 216, 22)
-    .stroke({
-      width: 1.5,
-      color: overlayTheme.panelInnerBorder,
-      alpha: overlayTheme.panelInnerBorderAlpha,
-    })
-    .star(-238, -82, 4, 8, 2.6)
-    .fill(overlayTheme.ornamentPrimary)
-    .star(238, -82, 4, 8, 2.6)
-    .fill(overlayTheme.ornamentPrimary)
-    .star(-208, 82, 4, 5, 1.6)
-    .fill(overlayTheme.ornamentSecondary)
-    .star(212, 82, 4, 5, 1.6)
-    .fill(overlayTheme.ornamentTertiary);
-
-  const overlayTitle = new Text({
-    text: copy.allYarnTitle,
+  const wardrobeButton = new Container();
+  wardrobeButton.position.set(20, 559);
+  wardrobeButton.eventMode = 'static';
+  wardrobeButton.cursor = 'pointer';
+  wardrobeButton.hitArea = new Rectangle(0, 0, 84, 30);
+  const wardrobeButtonBackground = new Graphics()
+    .roundRect(0, 0, 84, 30, 15)
+    .fill({ color: hintBar.background, alpha: hintBar.backgroundAlpha })
+    .stroke({ width: 1.5, color: hintBar.border, alpha: hintBar.borderAlpha });
+  const wardrobeButtonLabel = new Text({
+    text: 'Wardrobe',
     anchor: 0.5,
-    style: createTextStyle(styles.overlayTitle),
+    style: createTextStyle(styles.hint),
   });
-  overlayTitle.position.set(0, -46);
-
-  const overlaySubtitle = new Text({
-    text: '',
-    anchor: 0.5,
-    style: createTextStyle(styles.overlaySubtitle),
+  wardrobeButtonLabel.position.set(42, 15);
+  wardrobeButton.addChild(wardrobeButtonBackground, wardrobeButtonLabel);
+  wardrobeButton.on('pointertap', () => actions.onToggleWardrobe());
+  wardrobeButton.on('pointerover', () => {
+    wardrobeButtonBackground.tint = 0xffe8b0;
   });
-  overlaySubtitle.position.set(0, 8);
-
-  const overlayPrompt = new Text({
-    text: copy.roundOverPrompt,
-    anchor: 0.5,
-    style: createTextStyle(styles.overlayPrompt),
+  wardrobeButton.on('pointerout', () => {
+    wardrobeButtonBackground.tint = 0xffffff;
   });
-  overlayPrompt.position.set(0, 64);
-
-  panel.addChild(panelBackground, overlayTitle, overlaySubtitle, overlayPrompt);
-  overlay.addChild(dim, panel);
 
   container.addChild(
     hintContainer,
+    wardrobeButton,
     title,
     subtitle,
     timerView,
-    counterView,
-    overlay
+    counterView
   );
 
   let lastCount = -1;
@@ -257,24 +198,7 @@ export function createHudView(
         timerValue.alpha = 1;
       }
 
-      const roundOver = state.status === 'round-over';
-      overlay.visible = roundOver;
-      if (roundOver) {
-        overlayTitle.text =
-          state.roundResult === 'all-yarn'
-            ? copy.allYarnTitle
-            : copy.timeUpTitle;
-        overlaySubtitle.text = `${count} / ${totalYarn} threads gathered`;
-
-        const fade = clamp(state.roundOverTimer / OVERLAY_FADE_TIME, 0, 1);
-        overlay.alpha = easeOutCubic(fade);
-        const pop = clamp(state.roundOverTimer / OVERLAY_POP_TIME, 0, 1);
-        panel.scale.set(
-          OVERLAY_PANEL_SCALE_MIN +
-            (1 - OVERLAY_PANEL_SCALE_MIN) * easeOutCubic(pop)
-        );
-        overlayPrompt.alpha = 0.65 + 0.35 * Math.sin(state.time * 4.2);
-      }
+      wardrobeButton.visible = state.status === 'playing';
     },
   };
 }

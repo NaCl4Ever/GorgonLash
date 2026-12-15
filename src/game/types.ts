@@ -1,4 +1,4 @@
-import type { OutfitState } from './wardrobe';
+import type { OutfitState, WardrobeItemId } from './wardrobe';
 
 export interface Point {
   x: number;
@@ -35,6 +35,10 @@ export interface GameInput {
   down: boolean;
   downPressed: boolean;
   restart: boolean;
+  wardrobe: boolean;
+  confirm: boolean;
+  cancel: boolean;
+  rewardChoice: 1 | 2 | 3 | null;
 }
 
 export interface PlayerState {
@@ -61,6 +65,10 @@ export interface GameState {
   collectedYarnIds: string[];
   status: GameStatus;
   roundResult: RoundResult | null;
+  round: number;
+  rewardOffer: WardrobeItemId[];
+  selectedRewardId: WardrobeItemId | null;
+  wardrobeOpen: boolean;
   time: number;
   timeRemaining: number;
   roundOverTimer: number;
@@ -85,6 +93,10 @@ export interface GameSnapshot {
   timeLimit: number;
   timeRemaining: number;
   roundResult: RoundResult | null;
+  round: number;
+  rewardOffer: WardrobeItemId[];
+  selectedRewardId: WardrobeItemId | null;
+  wardrobeOpen: boolean;
   roundOverTimer: number;
   respawnCount: number;
   time: number;
@@ -94,6 +106,7 @@ export interface GameDebug {
   readonly activeThemeId: string;
   getSnapshot(): GameSnapshot;
   equipItem(itemId: string): void;
+  endRound(result: RoundResult): void;
 }
 
 declare global {

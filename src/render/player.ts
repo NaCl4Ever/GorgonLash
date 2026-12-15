@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import {
   LAND_SQUASH_TIME,
   MOVE_SPEED,
@@ -7,8 +7,8 @@ import {
   RESPAWN_FLASH_TIME,
 } from '../game/constants';
 import type { GameState } from '../game/types';
-import { resolveOutfit } from '../game/wardrobe';
 import type { PlayerArt, PlayerView } from '../themes/types';
+import { createOutfitRig } from './paperdoll';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -19,41 +19,14 @@ export function createPlayerView(art: PlayerArt): PlayerView {
   const shadow = new Graphics()
     .ellipse(0, 0, 20, 5.5)
     .fill({ color: art.shadowColor, alpha: 0.38 });
-  const rig = new Container();
+  const outfitRig = createOutfitRig(art);
+  const rig = outfitRig.container;
   container.addChild(shadow, rig);
-
-  let layerSignature: string | null = null;
-  let sprites: Sprite[] = [];
-
-  function syncLayers(state: GameState): void {
-    const layers = resolveOutfit(state.outfit);
-    const signature = layers.map((layer) => layer.asset).join('\u001f');
-    if (signature === layerSignature) {
-      return;
-    }
-
-    for (const sprite of sprites) {
-      rig.removeChild(sprite);
-      sprite.destroy();
-    }
-
-    sprites = layers.map((layer) => {
-      const texture = art.textures[layer.asset];
-      if (!texture) {
-        throw new Error(`Missing texture for wardrobe layer "${layer.asset}".`);
-      }
-      const sprite = new Sprite({ texture });
-      sprite.anchor.set(art.anchor.x, art.anchor.y);
-      rig.addChild(sprite);
-      return sprite;
-    });
-    layerSignature = signature;
-  }
 
   return {
     container,
     sync(state: GameState): void {
-      syncLayers(state);
+      outfitRig.sync(state.outfit);
 
       const player = state.player;
       const centerX = player.x + PLAYER_WIDTH / 2;

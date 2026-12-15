@@ -33,6 +33,16 @@ export interface ThemeCopy {
   allYarnTitle: string;
   timeUpTitle: string;
   roundOverPrompt: string;
+  rewardChoosePrompt: string;
+  rewardContinuePrompt: string;
+  rewardFailurePrompt: string;
+  continueLabel: string;
+  newRunLabel: string;
+  wardrobeTitle: string;
+  wardrobeHint: string;
+  removeLabel: string;
+  emptySlotLabel: string;
+  coveredLabel: string;
 }
 
 export interface TextStrokeToken {
@@ -54,6 +64,9 @@ export interface HudTextStyle {
   fontWeight: 'normal' | 'bold';
   fill: number;
   letterSpacing?: number;
+  align?: 'left' | 'center' | 'right';
+  wordWrap?: boolean;
+  wordWrapWidth?: number;
   stroke?: TextStrokeToken;
   dropShadow?: TextDropShadowToken;
   padding?: number;
@@ -71,6 +84,14 @@ export interface HudTheme {
     overlayTitle: HudTextStyle;
     overlaySubtitle: HudTextStyle;
     overlayPrompt: HudTextStyle;
+    rewardCardName: HudTextStyle;
+    rewardCardSlot: HudTextStyle;
+    rewardCardReplace: HudTextStyle;
+    buttonLabel: HudTextStyle;
+    wardrobeSlot: HudTextStyle;
+    wardrobeItem: HudTextStyle;
+    wardrobeEmpty: HudTextStyle;
+    wardrobeHint: HudTextStyle;
   };
   counter: {
     background: number;

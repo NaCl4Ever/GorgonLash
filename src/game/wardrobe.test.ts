@@ -5,7 +5,9 @@ import {
   WARDROBE_LAYER_KEYS,
   WARDROBE_SLOTS,
   equipWardrobeItem,
+  isUndergarmentCovered,
   resolveOutfit,
+  unequipWardrobeItem,
 } from './wardrobe';
 
 describe('wardrobe', () => {
@@ -20,69 +22,82 @@ describe('wardrobe', () => {
       'hair-short',
     ]);
     expect(layers.map((layer) => layer.slot)).toEqual([
-      'body',
-      'legs',
-      'feet',
-      'torso',
-      'hair',
+      'base',
+      'lowerBody',
+      'shoes',
+      'underUpper',
+      'head',
     ]);
   });
 
-  it('replaces items by slot without mutating the previous outfit', () => {
+  it('replaces items by body part without mutating the previous outfit', () => {
     const updated = equipWardrobeItem(STARTER_OUTFIT, 'vestment-gold');
 
-    expect(updated.torso).toBe('vestment-gold');
-    expect(updated.body).toBe(STARTER_OUTFIT.body);
-    expect(updated.legs).toBe(STARTER_OUTFIT.legs);
-    expect(updated.feet).toBe(STARTER_OUTFIT.feet);
-    expect(updated.hair).toBe(STARTER_OUTFIT.hair);
-    expect(STARTER_OUTFIT.torso).toBe('tunic-linen');
-
-    const layerAssets = resolveOutfit(updated).map((layer) => layer.asset);
-    expect(layerAssets).toContain('vestment-gold');
-    expect(layerAssets).not.toContain('tunic-linen');
+    expect(updated.upperBody).toBe('vestment-gold');
+    expect(updated.base).toBe(STARTER_OUTFIT.base);
+    expect(updated.lowerBody).toBe(STARTER_OUTFIT.lowerBody);
+    expect(updated.shoes).toBe(STARTER_OUTFIT.shoes);
+    expect(updated.head).toBe(STARTER_OUTFIT.head);
+    expect(STARTER_OUTFIT.upperBody).toBeUndefined();
   });
 
-  it('adds empty slots and orders multi-layer items around clothing', () => {
-    const itemIds = [
-      'body-umber',
-      'hair-long',
-      'cape-rose',
-      'trousers-slate',
-      'boots-pilgrim',
-      'vestment-gold',
-      'gloves-linen',
-      'circlet-gold',
-    ];
-    const outfit = itemIds.reduce(equipWardrobeItem, STARTER_OUTFIT);
+  it('hides undergarments while their outer layer is equipped', () => {
+    const covered = equipWardrobeItem(STARTER_OUTFIT, 'vestment-gold');
+    expect(isUndergarmentCovered(covered, 'underUpper')).toBe(true);
+
+    const visibleAssets = resolveOutfit(covered).map((layer) => layer.asset);
+    expect(visibleAssets).not.toContain('tunic-linen');
+    expect(visibleAssets).toContain('vestment-gold');
+
+    const allAssets = resolveOutfit(covered, {
+      includeCoveredUndergarments: true,
+    }).map((layer) => layer.asset);
+    expect(allAssets).toContain('tunic-linen');
+    expect(allAssets).toContain('vestment-gold');
+
+    const outerRemoved = unequipWardrobeItem(covered, 'upperBody');
+    expect(resolveOutfit(outerRemoved).map((layer) => layer.asset)).toContain(
+      'tunic-linen'
+    );
+  });
+
+  it('adds both undergarment layers and accessory layers in z-order', () => {
+    let outfit = equipWardrobeItem(STARTER_OUTFIT, 'body-umber');
+    outfit = equipWardrobeItem(outfit, 'hair-long');
+    outfit = equipWardrobeItem(outfit, 'circlet-gold');
+    outfit = equipWardrobeItem(outfit, 'trousers-slate');
+    outfit = equipWardrobeItem(outfit, 'boots-pilgrim');
+    outfit = equipWardrobeItem(outfit, 'drawers-linen');
 
     const layers = resolveOutfit(outfit);
 
     expect(layers.map((layer) => layer.asset)).toEqual([
-      'cape-rose',
       'hair-long-back',
       'body-umber',
       'trousers-slate',
       'boots-pilgrim',
-      'vestment-gold',
-      'gloves-linen',
+      'tunic-linen',
       'hair-long-front',
       'circlet-gold',
     ]);
-    expect(layers.map((layer) => layer.z)).toEqual([
-      0, 5, 10, 20, 25, 30, 35, 40, 45,
-    ]);
+    expect(layers.map((layer) => layer.z)).toEqual([5, 10, 20, 25, 28, 40, 45]);
+
+    const revealed = resolveOutfit(outfit, {
+      includeCoveredUndergarments: true,
+    });
+    expect(revealed.map((layer) => layer.asset)).toContain('drawers-linen');
+    expect(revealed.map((layer) => layer.asset)).toContain('tunic-linen');
   });
 
   it('rejects unknown items and mismatched outfit slots', () => {
     expect(() => equipWardrobeItem(STARTER_OUTFIT, 'missing')).toThrow(
       'Unknown wardrobe item "missing".'
     );
-    expect(() => resolveOutfit({ torso: 'missing' })).toThrow(
-      'Outfit slot "torso" references unknown wardrobe item "missing".'
+    expect(() => resolveOutfit({ upperBody: 'missing' })).toThrow(
+      'Outfit slot "upperBody" references unknown wardrobe item "missing".'
     );
-    expect(() => resolveOutfit({ torso: 'boots-pilgrim' })).toThrow(
-      'Wardrobe item "boots-pilgrim" belongs in slot "feet", not "torso".'
+    expect(() => resolveOutfit({ upperBody: 'boots-pilgrim' })).toThrow(
+      'Wardrobe item "boots-pilgrim" belongs in slot "shoes", not "upperBody".'
     );
   });
 

@@ -24,7 +24,15 @@ import {
   WORLD_WIDTH,
 } from './constants';
 import { LEVEL } from './level';
-import { STARTER_OUTFIT, cloneOutfit, resolveOutfit } from './wardrobe';
+import { rollRewardOffer, type RandomSource } from './rewards';
+import {
+  STARTER_OUTFIT,
+  cloneOutfit,
+  equipWardrobeItem,
+  resolveOutfit,
+  unequipWardrobeItem,
+  type WardrobeSlot,
+} from './wardrobe';
 import type {
   GameInput,
   GameSnapshot,
@@ -223,10 +231,34 @@ function collectYarn(state: GameState, level: Level): void {
   }
 }
 
-function finishRound(state: GameState, result: RoundResult): void {
+function createPlayerState(level: Level): PlayerState {
+  return {
+    x: level.spawn.x,
+    y: level.spawn.y,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    grounded: false,
+    groundPlatformId: null,
+    coyoteTimer: 0,
+    jumpBufferTimer: 0,
+    dropThroughTimer: 0,
+    landSquashTimer: 0,
+  };
+}
+
+export function endRound(
+  state: GameState,
+  result: RoundResult,
+  rng: RandomSource = Math.random
+): void {
   state.status = 'round-over';
   state.roundResult = result;
   state.roundOverTimer = 0;
+  state.wardrobeOpen = false;
+  state.rewardOffer =
+    result === 'all-yarn' ? rollRewardOffer(state.outfit, rng) : [];
+  state.selectedRewardId = null;
   state.player.vx = 0;
   state.player.vy = 0;
   state.player.coyoteTimer = 0;
@@ -252,23 +284,15 @@ function respawnPlayer(state: GameState, level: Level): void {
 
 export function createInitialState(level: Level = LEVEL): GameState {
   return {
-    player: {
-      x: level.spawn.x,
-      y: level.spawn.y,
-      vx: 0,
-      vy: 0,
-      facing: 1,
-      grounded: false,
-      groundPlatformId: null,
-      coyoteTimer: 0,
-      jumpBufferTimer: 0,
-      dropThroughTimer: 0,
-      landSquashTimer: 0,
-    },
+    player: createPlayerState(level),
     outfit: cloneOutfit(STARTER_OUTFIT),
     collectedYarnIds: [],
     status: 'playing',
     roundResult: null,
+    round: 1,
+    rewardOffer: [],
+    selectedRewardId: null,
+    wardrobeOpen: false,
     time: 0,
     timeRemaining: level.timeLimit,
     roundOverTimer: 0,
@@ -281,22 +305,119 @@ export function resetGame(state: GameState, level: Level = LEVEL): void {
   Object.assign(state, createInitialState(level));
 }
 
+function resetRoundState(
+  state: GameState,
+  level: Level,
+  incrementRound: boolean
+): void {
+  const outfit = state.outfit;
+  const round = state.round + (incrementRound ? 1 : 0);
+
+  state.player = createPlayerState(level);
+  state.outfit = outfit;
+  state.collectedYarnIds = [];
+  state.status = 'playing';
+  state.roundResult = null;
+  state.round = round;
+  state.rewardOffer = [];
+  state.selectedRewardId = null;
+  state.wardrobeOpen = false;
+  state.time = 0;
+  state.timeRemaining = level.timeLimit;
+  state.roundOverTimer = 0;
+  state.respawnCount = 0;
+  state.respawnFlashTimer = 0;
+}
+
+export function restartRun(state: GameState, level: Level = LEVEL): void {
+  Object.assign(state, createInitialState(level));
+}
+
+export function restartRound(state: GameState, level: Level = LEVEL): void {
+  resetRoundState(state, level, false);
+}
+
+export function advanceRound(state: GameState, level: Level = LEVEL): boolean {
+  if (state.status !== 'round-over') {
+    return false;
+  }
+  if (state.roundResult !== 'all-yarn') {
+    restartRun(state, level);
+    return true;
+  }
+  if (state.rewardOffer.length > 0 && state.selectedRewardId === null) {
+    return false;
+  }
+  resetRoundState(state, level, true);
+  return true;
+}
+
+export function chooseReward(state: GameState, itemId: string): boolean {
+  if (
+    state.status !== 'round-over' ||
+    state.roundResult !== 'all-yarn' ||
+    state.selectedRewardId !== null ||
+    !state.rewardOffer.includes(itemId as GameState['rewardOffer'][number])
+  ) {
+    return false;
+  }
+  state.outfit = equipWardrobeItem(state.outfit, itemId);
+  state.selectedRewardId = itemId as GameState['rewardOffer'][number];
+  return true;
+}
+
+export function unequipSlot(state: GameState, slot: WardrobeSlot): void {
+  state.outfit = unequipWardrobeItem(state.outfit, slot);
+}
+
+export function toggleWardrobe(state: GameState): void {
+  if (state.status === 'playing') {
+    state.wardrobeOpen = !state.wardrobeOpen;
+  }
+}
+
 export function stepGame(
   state: GameState,
   input: GameInput,
   level: Level = LEVEL,
-  dt: number = FIXED_STEP
+  dt: number = FIXED_STEP,
+  rng: RandomSource = Math.random
 ): void {
-  if (input.restart) {
-    resetGame(state, level);
-    return;
-  }
-
   state.time += dt;
   state.respawnFlashTimer = Math.max(0, state.respawnFlashTimer - dt);
 
+  if (input.wardrobe && state.status === 'playing') {
+    state.wardrobeOpen = !state.wardrobeOpen;
+  }
+  if (state.wardrobeOpen) {
+    if (input.cancel) {
+      state.wardrobeOpen = false;
+    }
+    return;
+  }
+
+  if (input.restart) {
+    if (state.status !== 'round-over') {
+      restartRound(state, level);
+    } else if (state.roundResult === 'all-yarn') {
+      advanceRound(state, level);
+    } else {
+      restartRun(state, level);
+    }
+    return;
+  }
+
   if (state.status === 'round-over') {
     state.roundOverTimer += dt;
+    if (input.rewardChoice !== null) {
+      const itemId = state.rewardOffer[input.rewardChoice - 1];
+      if (itemId) {
+        chooseReward(state, itemId);
+      }
+    }
+    if (input.confirm) {
+      advanceRound(state, level);
+    }
     return;
   }
 
@@ -393,9 +514,9 @@ export function stepGame(
   }
 
   if (allYarnCollected(state, level)) {
-    finishRound(state, 'all-yarn');
+    endRound(state, 'all-yarn', rng);
   } else if (state.timeRemaining <= 0) {
-    finishRound(state, 'time-up');
+    endRound(state, 'time-up', rng);
   }
 }
 
@@ -420,6 +541,10 @@ export function snapshotGame(
     timeLimit: level.timeLimit,
     timeRemaining: state.timeRemaining,
     roundResult: state.roundResult,
+    round: state.round,
+    rewardOffer: [...state.rewardOffer],
+    selectedRewardId: state.selectedRewardId,
+    wardrobeOpen: state.wardrobeOpen,
     roundOverTimer: state.roundOverTimer,
     respawnCount: state.respawnCount,
     time: state.time,

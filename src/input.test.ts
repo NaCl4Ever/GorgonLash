@@ -64,6 +64,10 @@ describe('InputController', () => {
       down: false,
       downPressed: false,
       restart: false,
+      wardrobe: false,
+      confirm: false,
+      cancel: false,
+      rewardChoice: null,
     });
 
     const preventA = sendKey(target, 'keydown', 'KeyA');
@@ -80,6 +84,10 @@ describe('InputController', () => {
       down: true,
       downPressed: true,
       restart: false,
+      wardrobe: false,
+      confirm: false,
+      cancel: false,
+      rewardChoice: null,
     });
 
     const secondRead = controller.read();
@@ -91,6 +99,10 @@ describe('InputController', () => {
       down: true,
       downPressed: false,
       restart: false,
+      wardrobe: false,
+      confirm: false,
+      cancel: false,
+      rewardChoice: null,
     });
 
     const preventW = sendKey(target, 'keyup', 'KeyW');
@@ -109,6 +121,10 @@ describe('InputController', () => {
       down: false,
       downPressed: false,
       restart: false,
+      wardrobe: false,
+      confirm: false,
+      cancel: false,
+      rewardChoice: null,
     });
   });
 
@@ -136,6 +152,10 @@ describe('InputController', () => {
       down: false,
       downPressed: false,
       restart: false,
+      wardrobe: false,
+      confirm: false,
+      cancel: false,
+      rewardChoice: null,
     });
   });
 
@@ -146,6 +166,32 @@ describe('InputController', () => {
     sendKey(target, 'keydown', 'KeyR');
     expect(controller.read().restart).toBe(true);
     expect(controller.read().restart).toBe(false);
+  });
+
+  it('exposes wardrobe, confirm, cancel, and reward selection edges', () => {
+    const target = new FakeTarget();
+    const controller = new InputController(target);
+
+    sendKey(target, 'keydown', 'Tab');
+    expect(controller.read().wardrobe).toBe(true);
+    expect(controller.read().wardrobe).toBe(false);
+
+    sendKey(target, 'keydown', 'Enter');
+    sendKey(target, 'keydown', 'Escape');
+    sendKey(target, 'keydown', 'Digit2');
+    expect(controller.read()).toMatchObject({
+      confirm: true,
+      cancel: true,
+      rewardChoice: 2,
+    });
+    expect(controller.read()).toMatchObject({
+      confirm: false,
+      cancel: false,
+      rewardChoice: null,
+    });
+
+    sendKey(target, 'keydown', 'Escape', true);
+    expect(controller.read().cancel).toBe(false);
   });
 
   it('clears held keys and pending presses on window blur', () => {
@@ -166,6 +212,10 @@ describe('InputController', () => {
       down: false,
       downPressed: false,
       restart: false,
+      wardrobe: false,
+      confirm: false,
+      cancel: false,
+      rewardChoice: null,
     });
   });
 

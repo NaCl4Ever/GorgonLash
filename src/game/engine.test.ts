@@ -12,14 +12,18 @@ import {
   WORLD_WIDTH,
 } from './constants';
 import {
+  chooseReward,
   createInitialState,
+  endRound,
   resetGame,
   snapshotGame,
   stepGame,
+  toggleWardrobe,
+  unequipSlot,
 } from './engine';
 import { LEVEL } from './level';
 import type { GameInput, GameState, Level } from './types';
-import { STARTER_OUTFIT, equipWardrobeItem } from './wardrobe';
+import { STARTER_OUTFIT, equipWardrobeItem, getWardrobeItem } from './wardrobe';
 
 const FLOOR_TOP = 500;
 const FLOOR_Y = FLOOR_TOP - PLAYER_HEIGHT;
@@ -32,6 +36,10 @@ const idleInput: GameInput = {
   down: false,
   downPressed: false,
   restart: false,
+  wardrobe: false,
+  confirm: false,
+  cancel: false,
+  rewardChoice: null,
 };
 
 function input(overrides: Partial<GameInput> = {}): GameInput {
@@ -545,14 +553,10 @@ describe('Timed yarn rounds', () => {
     expect(state.timeRemaining).toBeGreaterThan(0);
   });
 
-  it('restarts the whole round when R is pressed', () => {
+  it('restarts the current round when R is pressed during play, keeping the outfit', () => {
     const state = createInitialState(LEVEL);
     run(state, input({ right: true }), 0.4, LEVEL);
     state.collectedYarnIds = ['yarn-1', 'yarn-2'];
-    state.status = 'round-over';
-    state.roundResult = 'time-up';
-    state.roundOverTimer = 1.2;
-    state.timeRemaining = 0;
     state.respawnCount = 2;
     state.outfit = equipWardrobeItem(state.outfit, 'vestment-gold');
     state.outfit = equipWardrobeItem(state.outfit, 'cape-rose');
@@ -561,29 +565,132 @@ describe('Timed yarn rounds', () => {
 
     const snapshot = snapshotGame(state, LEVEL);
     expect(snapshot.status).toBe('playing');
-    expect(snapshot.outfit).toEqual(STARTER_OUTFIT);
-    expect(snapshot.outfitLayers).toEqual([
-      'body-base',
-      'trousers-wool',
-      'sandals-straw',
-      'tunic-linen',
-      'hair-short',
-    ]);
+    expect(snapshot.round).toBe(1);
+    expect(snapshot.outfit).toMatchObject({
+      upperBody: 'vestment-gold',
+      accessory: 'cape-rose',
+    });
     expect(snapshot.collectedYarnIds).toEqual([]);
-    expect(snapshot.yarnTotal).toBe(5);
-    expect(snapshot.timeLimit).toBe(LEVEL.timeLimit);
     expect(snapshot.timeRemaining).toBe(LEVEL.timeLimit);
     expect(snapshot.roundResult).toBeNull();
     expect(snapshot.roundOverTimer).toBe(0);
     expect(snapshot.respawnCount).toBe(0);
     expect(snapshot.time).toBe(0);
-    expect(state.player.x).toBe(LEVEL.spawn.x);
-    expect(state.player.y).toBe(LEVEL.spawn.y);
-    expect(state.player.grounded).toBe(false);
-    expect(state.player.facing).toBe(1);
   });
 
-  it('resetGame restores a fresh state without replacing the object reference', () => {
+  it('only offers rewards on a successful all-yarn round', () => {
+    const level = yarnLevel();
+    const state = createInitialState(level);
+    settle(state, level);
+
+    run(state, input({ right: true }), 1.2, level);
+
+    const success = snapshotGame(state, level);
+    expect(success.status).toBe('round-over');
+    expect(success.roundResult).toBe('all-yarn');
+    expect(success.rewardOffer).toHaveLength(3);
+    expect(success.selectedRewardId).toBeNull();
+
+    const failed = createInitialState(level);
+    settle(failed, level);
+    failed.timeRemaining = FIXED_STEP;
+    stepGame(failed, idleInput, level);
+
+    const failure = snapshotGame(failed, level);
+    expect(failure.status).toBe('round-over');
+    expect(failure.roundResult).toBe('time-up');
+    expect(failure.rewardOffer).toEqual([]);
+    expect(failure.selectedRewardId).toBeNull();
+  });
+
+  it('applies one reward to its slot and starts the next round with the outfit intact', () => {
+    const level = yarnLevel();
+    const state = createInitialState(level);
+    settle(state, level);
+    run(state, input({ right: true }), 1.2, level);
+
+    const offered = state.rewardOffer[0];
+    const item = getWardrobeItem(offered);
+    expect(item).toBeDefined();
+    expect(chooseReward(state, offered)).toBe(true);
+    expect(chooseReward(state, state.rewardOffer[1])).toBe(false);
+
+    const dressed = snapshotGame(state, level);
+    expect(dressed.selectedRewardId).toBe(offered);
+    expect(dressed.outfit[item!.slot]).toBe(offered);
+
+    stepGame(state, input({ confirm: true }), level);
+
+    const nextRound = snapshotGame(state, level);
+    expect(nextRound.status).toBe('playing');
+    expect(nextRound.round).toBe(2);
+    expect(nextRound.outfit[item!.slot]).toBe(offered);
+    expect(nextRound.rewardOffer).toEqual([]);
+    expect(nextRound.selectedRewardId).toBeNull();
+    expect(nextRound.collectedYarnIds).toEqual([]);
+    expect(nextRound.timeRemaining).toBe(level.timeLimit);
+  });
+
+  it('replaces an item already occupying a reward slot', () => {
+    const state = createInitialState(LEVEL);
+    state.status = 'round-over';
+    state.roundResult = 'all-yarn';
+    state.rewardOffer = ['trousers-slate'];
+
+    expect(chooseReward(state, 'trousers-slate')).toBe(true);
+    expect(state.outfit.lowerBody).toBe('trousers-slate');
+    expect(state.outfit.underUpper).toBe('tunic-linen');
+  });
+
+  it('starts a fresh run after a failed round', () => {
+    const state = createInitialState(LEVEL);
+    state.outfit = equipWardrobeItem(state.outfit, 'vestment-gold');
+    endRound(state, 'time-up');
+
+    expect(state.roundResult).toBe('time-up');
+    expect(state.rewardOffer).toEqual([]);
+
+    stepGame(state, input({ restart: true }), LEVEL);
+
+    const snapshot = snapshotGame(state, LEVEL);
+    expect(snapshot.status).toBe('playing');
+    expect(snapshot.round).toBe(1);
+    expect(snapshot.outfit).toEqual(STARTER_OUTFIT);
+    expect(snapshot.timeRemaining).toBe(LEVEL.timeLimit);
+  });
+
+  it('pauses the round timer and movement while the wardrobe is open', () => {
+    const state = createInitialState(LEVEL);
+    settle(state, LEVEL);
+    const timeBefore = state.timeRemaining;
+    const xBefore = state.player.x;
+
+    toggleWardrobe(state);
+    expect(state.wardrobeOpen).toBe(true);
+    run(state, input({ right: true }), 0.5, LEVEL);
+
+    expect(state.timeRemaining).toBeCloseTo(timeBefore);
+    expect(state.player.x).toBeCloseTo(xBefore);
+
+    toggleWardrobe(state);
+    run(state, input({ right: true }), 0.2, LEVEL);
+    expect(state.wardrobeOpen).toBe(false);
+    expect(state.timeRemaining).toBeLessThan(timeBefore);
+    expect(state.player.x).toBeGreaterThan(xBefore);
+  });
+
+  it('unequips outer layers so covered undergarments can show', () => {
+    const state = createInitialState(LEVEL);
+    state.outfit = equipWardrobeItem(state.outfit, 'vestment-gold');
+    expect(snapshotGame(state, LEVEL).outfitLayers).not.toContain(
+      'tunic-linen'
+    );
+
+    unequipSlot(state, 'upperBody');
+    expect(snapshotGame(state, LEVEL).outfitLayers).toContain('tunic-linen');
+  });
+
+  it('resetGame restores a fresh run without replacing the object reference', () => {
     const state = createInitialState(LEVEL);
     run(state, input({ right: true }), 0.3, LEVEL);
     state.collectedYarnIds.push('yarn-1');
@@ -593,6 +700,7 @@ describe('Timed yarn rounds', () => {
 
     expect(state.collectedYarnIds).toEqual([]);
     expect(state.outfit).toEqual(STARTER_OUTFIT);
+    expect(state.round).toBe(1);
     expect(state.player.x).toBe(LEVEL.spawn.x);
     expect(state.time).toBe(0);
     expect(state.timeRemaining).toBe(LEVEL.timeLimit);

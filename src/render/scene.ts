@@ -1,10 +1,13 @@
 import { Container, Graphics } from 'pixi.js';
 import { PLAYER_HEIGHT, PLAYER_WIDTH } from '../game/constants';
 import type { GameState, Level } from '../game/types';
+import type { WardrobeItemId, BodyPart } from '../game/wardrobe';
 import type { ThemeAssets, ThemeDefinition } from '../themes/types';
 import { syncCollectibleView } from './collectible';
 import { createHudView } from './hud';
 import { createPlayerView } from './player';
+import { createRewardOverlay } from './rewardOverlay';
+import { createWardrobeMenu } from './wardrobeMenu';
 
 const PARTICLE_GRAVITY = 320;
 
@@ -20,6 +23,14 @@ interface Particle {
 export interface GameScene {
   root: Container;
   sync(state: GameState): void;
+}
+
+export interface GameSceneActions {
+  onSelectReward(itemId: WardrobeItemId): void;
+  onContinue(): void;
+  onToggleWardrobe(): void;
+  onUnequip(slot: BodyPart): void;
+  onCloseWardrobe(): void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -88,7 +99,8 @@ function updateParticles(particles: Particle[], dt: number): void {
 export function createGameScene(
   theme: ThemeDefinition,
   assets: ThemeAssets,
-  level: Level
+  level: Level,
+  actions: GameSceneActions
 ): GameScene {
   const root = new Container();
   const { palette } = theme;
@@ -108,7 +120,8 @@ export function createGameScene(
     return view;
   });
 
-  const playerView = createPlayerView(theme.createPlayer(assets));
+  const playerArt = theme.createPlayer(assets);
+  const playerView = createPlayerView(playerArt);
   root.addChild(playerView.container);
 
   const fxLayer = new Container();
@@ -119,9 +132,28 @@ export function createGameScene(
     level.timeLimit,
     theme.hud,
     theme.copy,
-    theme.createHudIcon(assets)
+    theme.createHudIcon(assets),
+    { onToggleWardrobe: () => actions.onToggleWardrobe() }
   );
   root.addChild(hudView.container);
+
+  const wardrobeMenu = createWardrobeMenu(theme.hud, theme.copy, playerArt, {
+    onUnequip: (slot) => actions.onUnequip(slot),
+    onClose: () => actions.onCloseWardrobe(),
+  });
+  root.addChild(wardrobeMenu.container);
+
+  const rewardOverlay = createRewardOverlay(
+    theme.hud,
+    theme.copy,
+    playerArt,
+    level.yarn.length,
+    {
+      onSelect: (itemId) => actions.onSelectReward(itemId),
+      onContinue: () => actions.onContinue(),
+    }
+  );
+  root.addChild(rewardOverlay.container);
 
   const particles: Particle[] = [];
   let lastCollected = new Set<string>();
@@ -215,6 +247,8 @@ export function createGameScene(
 
       updateParticles(particles, dt);
       hudView.update(state);
+      wardrobeMenu.update(state);
+      rewardOverlay.update(state);
     },
   };
 }

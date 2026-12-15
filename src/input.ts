@@ -1,6 +1,18 @@
 import type { GameInput } from './game/types';
 
-const TRACKED_CODES = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyR']);
+const TRACKED_CODES = new Set([
+  'KeyA',
+  'KeyD',
+  'KeyW',
+  'KeyS',
+  'KeyR',
+  'Tab',
+  'Escape',
+  'Enter',
+  'Digit1',
+  'Digit2',
+  'Digit3',
+]);
 
 export interface InputTarget {
   addEventListener(
@@ -20,6 +32,10 @@ export class InputController {
   private jumpPressed = false;
   private downPressed = false;
   private restartPressed = false;
+  private wardrobePressed = false;
+  private confirmPressed = false;
+  private cancelPressed = false;
+  private rewardChoice: 1 | 2 | 3 | null = null;
 
   private readonly handleKeyDown: EventListener = (event) => {
     const keyboardEvent = event as KeyboardEvent;
@@ -39,6 +55,18 @@ export class InputController {
       this.downPressed = true;
     } else if (keyboardEvent.code === 'KeyR') {
       this.restartPressed = true;
+    } else if (keyboardEvent.code === 'Tab') {
+      this.wardrobePressed = true;
+    } else if (keyboardEvent.code === 'Enter') {
+      this.confirmPressed = true;
+    } else if (keyboardEvent.code === 'Escape') {
+      this.cancelPressed = true;
+    } else if (keyboardEvent.code === 'Digit1') {
+      this.rewardChoice = 1;
+    } else if (keyboardEvent.code === 'Digit2') {
+      this.rewardChoice = 2;
+    } else if (keyboardEvent.code === 'Digit3') {
+      this.rewardChoice = 3;
     }
   };
 
@@ -75,11 +103,19 @@ export class InputController {
       down: this.held.has('KeyS'),
       downPressed: this.downPressed,
       restart: this.restartPressed,
+      wardrobe: this.wardrobePressed,
+      confirm: this.confirmPressed,
+      cancel: this.cancelPressed,
+      rewardChoice: this.rewardChoice,
     };
 
     this.jumpPressed = false;
     this.downPressed = false;
     this.restartPressed = false;
+    this.wardrobePressed = false;
+    this.confirmPressed = false;
+    this.cancelPressed = false;
+    this.rewardChoice = null;
 
     return input;
   }
@@ -100,5 +136,9 @@ export class InputController {
     this.jumpPressed = false;
     this.downPressed = false;
     this.restartPressed = false;
+    this.wardrobePressed = false;
+    this.confirmPressed = false;
+    this.cancelPressed = false;
+    this.rewardChoice = null;
   }
 }
