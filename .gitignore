@@ -13,6 +13,11 @@ build/
 out/
 dist/
 
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+
 # OS-specific files
 .DS_Store
 
