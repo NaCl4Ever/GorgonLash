@@ -1,14 +1,23 @@
-import * as PIXI from 'pixi.js';
+import { Application, Text } from 'pixi.js';
 
-const app = new PIXI.Application({
+async function main(): Promise<void> {
+  const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
+
+  const app = new Application();
+  await app.init({
+    canvas,
     width: 800,
     height: 600,
-    backgroundColor: 0x1099bb,
-});
+    background: 0x1099bb,
+  });
 
-document.body.appendChild(app.view);
+  const text = new Text({
+    text: 'Hello, Pixi.js!',
+    style: { fontSize: 36, fill: 0xffffff },
+  });
+  text.x = app.screen.width / 2 - text.width / 2;
+  text.y = app.screen.height / 2 - text.height / 2;
+  app.stage.addChild(text);
+}
 
-const text = new PIXI.Text('Hello, Pixi.js!', { fontSize: 36, fill: 0xffffff });
-text.x = app.view.width / 2 - text.width / 2;
-text.y = app.view.height / 2 - text.height / 2;
-app.stage.addChild(text);
+void main();
