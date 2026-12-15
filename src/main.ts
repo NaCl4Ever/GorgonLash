@@ -33,6 +33,7 @@ import { createGameScene } from './render/scene';
 import { applyPageTheme } from './themes/page';
 import { preloadTheme, type PreloadedTheme } from './themes/preload';
 import { getRequestedThemeId } from './themes/selection';
+import type { RigBundle } from './rig/types';
 
 function showBootError(element: HTMLElement, error: unknown): void {
   element.hidden = false;
@@ -78,6 +79,23 @@ async function main(): Promise<void> {
     });
     app = nextApp;
 
+    // Load rig bundle if feature flag is enabled
+    let rigBundle: RigBundle | undefined;
+    if (import.meta.env.VITE_USE_RIG === 'true') {
+      const PIXI = await import('pixi.js');
+      const { rigbyPixi } = await import('@rigby2d/pixi-js');
+      const rigbyRuntime = rigbyPixi(PIXI);
+      const data = await rigbyRuntime.loadRigby(
+        '/rig/character/hero.json',
+        '/rig/character/hero.atlas'
+      );
+      rigBundle = {
+        data,
+        createSkeleton: (options) =>
+          new rigbyRuntime.RigbySkeleton(data, options),
+      };
+    }
+
     const state = createInitialState(getStageLevel(1));
     const debugRequested = new URLSearchParams(window.location.search).get(
       'debug'
@@ -85,50 +103,55 @@ async function main(): Promise<void> {
     if (debugRequested === '1' || debugRequested === 'true') {
       setDebugOpen(state, true);
     }
-    const scene = createGameScene(preloaded.theme, preloaded.assets, {
-      onSelectReward: (itemId): void => {
-        chooseReward(state, itemId);
+    const scene = createGameScene(
+      preloaded.theme,
+      preloaded.assets,
+      {
+        onSelectReward: (itemId): void => {
+          chooseReward(state, itemId);
+        },
+        onContinue: (): void => {
+          advanceRound(state);
+        },
+        onSelectPerk: (perkId): void => {
+          choosePerk(state, perkId);
+        },
+        onToggleWardrobe: (): void => {
+          toggleWardrobe(state);
+        },
+        onUnequip: (slot): void => {
+          unequipSlot(state, slot);
+        },
+        onCloseWardrobe: (): void => {
+          state.wardrobeOpen = false;
+        },
+        onCloseDebug: (): void => {
+          setDebugOpen(state, false);
+          scene.sync(state);
+        },
+        onDebugEquip: (itemId): void => {
+          debugEquipItem(state, itemId);
+          scene.sync(state);
+        },
+        onDebugUnequip: (slot): void => {
+          unequipSlot(state, slot);
+          scene.sync(state);
+        },
+        onDebugScoreShift: (shift): void => {
+          setDebugScoreShift(state, shift);
+          scene.sync(state);
+        },
+        onDebugResetScoreShift: (): void => {
+          resetDebugScoreShift(state);
+          scene.sync(state);
+        },
+        onDebugTogglePerk: (perkId, enabled): void => {
+          setDebugPerk(state, perkId, enabled);
+          scene.sync(state);
+        },
       },
-      onContinue: (): void => {
-        advanceRound(state);
-      },
-      onSelectPerk: (perkId): void => {
-        choosePerk(state, perkId);
-      },
-      onToggleWardrobe: (): void => {
-        toggleWardrobe(state);
-      },
-      onUnequip: (slot): void => {
-        unequipSlot(state, slot);
-      },
-      onCloseWardrobe: (): void => {
-        state.wardrobeOpen = false;
-      },
-      onCloseDebug: (): void => {
-        setDebugOpen(state, false);
-        scene.sync(state);
-      },
-      onDebugEquip: (itemId): void => {
-        debugEquipItem(state, itemId);
-        scene.sync(state);
-      },
-      onDebugUnequip: (slot): void => {
-        unequipSlot(state, slot);
-        scene.sync(state);
-      },
-      onDebugScoreShift: (shift): void => {
-        setDebugScoreShift(state, shift);
-        scene.sync(state);
-      },
-      onDebugResetScoreShift: (): void => {
-        resetDebugScoreShift(state);
-        scene.sync(state);
-      },
-      onDebugTogglePerk: (perkId, enabled): void => {
-        setDebugPerk(state, perkId, enabled);
-        scene.sync(state);
-      },
-    });
+      rigBundle
+    );
     nextApp.stage.addChild(scene.root);
     scene.sync(state);
 

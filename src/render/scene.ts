@@ -15,7 +15,9 @@ import { createHudView } from './hud';
 import { createPerkOverlay } from './perkOverlay';
 import { createPlayerView } from './player';
 import { createRewardOverlay } from './rewardOverlay';
+import { createRigPlayerView } from './rigPlayer';
 import { createWardrobeMenu } from './wardrobeMenu';
+import type { RigBundle } from '../rig/types';
 
 const PARTICLE_GRAVITY = 320;
 
@@ -119,7 +121,8 @@ function updateParticles(particles: Particle[], dt: number): void {
 export function createGameScene(
   theme: ThemeDefinition,
   assets: ThemeAssets,
-  actions: GameSceneActions
+  actions: GameSceneActions,
+  rigBundle?: RigBundle
 ): GameScene {
   const root = new Container();
   const { palette } = theme;
@@ -131,7 +134,12 @@ export function createGameScene(
   root.addChild(levelLayer);
 
   const playerArt = theme.createPlayer(assets);
-  const playerView = createPlayerView(playerArt);
+  const playerView = rigBundle
+    ? createRigPlayerView(
+        rigBundle.createSkeleton({ animation: 'idle', autoUpdate: false }),
+        playerArt
+      )
+    : createPlayerView(playerArt);
   root.addChild(playerView.container);
 
   const fxLayer = new Container();
@@ -147,16 +155,28 @@ export function createGameScene(
   );
   root.addChild(hudView.container);
 
-  const wardrobeMenu = createWardrobeMenu(theme.hud, theme.copy, playerArt, {
-    onUnequip: (slot) => actions.onUnequip(slot),
-    onClose: () => actions.onCloseWardrobe(),
-  });
+  const wardrobeMenu = createWardrobeMenu(
+    theme.hud,
+    theme.copy,
+    playerArt,
+    rigBundle,
+    {
+      onUnequip: (slot) => actions.onUnequip(slot),
+      onClose: () => actions.onCloseWardrobe(),
+    }
+  );
   root.addChild(wardrobeMenu.container);
 
-  const rewardOverlay = createRewardOverlay(theme.hud, theme.copy, playerArt, {
-    onSelect: (itemId) => actions.onSelectReward(itemId),
-    onContinue: () => actions.onContinue(),
-  });
+  const rewardOverlay = createRewardOverlay(
+    theme.hud,
+    theme.copy,
+    playerArt,
+    rigBundle,
+    {
+      onSelect: (itemId) => actions.onSelectReward(itemId),
+      onContinue: () => actions.onContinue(),
+    }
+  );
   root.addChild(rewardOverlay.container);
 
   const perkOverlay = createPerkOverlay(theme.hud, theme.copy, {
@@ -164,15 +184,21 @@ export function createGameScene(
   });
   root.addChild(perkOverlay.container);
 
-  const debugOverlay = createDebugOverlay(theme.hud, theme.copy, playerArt, {
-    onClose: () => actions.onCloseDebug(),
-    onEquip: (itemId) => actions.onDebugEquip(itemId),
-    onUnequip: (slot) => actions.onDebugUnequip(slot),
-    onSetScoreShift: (shift) => actions.onDebugScoreShift(shift),
-    onResetScoreShift: () => actions.onDebugResetScoreShift(),
-    onTogglePerk: (perkId, enabled) =>
-      actions.onDebugTogglePerk(perkId, enabled),
-  });
+  const debugOverlay = createDebugOverlay(
+    theme.hud,
+    theme.copy,
+    playerArt,
+    rigBundle,
+    {
+      onClose: () => actions.onCloseDebug(),
+      onEquip: (itemId) => actions.onDebugEquip(itemId),
+      onUnequip: (slot) => actions.onDebugUnequip(slot),
+      onSetScoreShift: (shift) => actions.onDebugScoreShift(shift),
+      onResetScoreShift: () => actions.onDebugResetScoreShift(),
+      onTogglePerk: (perkId, enabled) =>
+        actions.onDebugTogglePerk(perkId, enabled),
+    }
+  );
   root.addChild(debugOverlay.container);
 
   const particles: Particle[] = [];

@@ -10,7 +10,7 @@ export interface OutfitRig {
 
 export interface PaperdollView {
   container: Container;
-  sync(outfit: OutfitState, dollStyle?: DollStyle): void;
+  sync(outfit: OutfitState, dollStyle?: DollStyle, femPercent?: number): void;
 }
 
 export function createOutfitRig(art: PlayerArt): OutfitRig {
@@ -63,7 +63,11 @@ export function createPaperdollView(art: PlayerArt, scale = 1): PaperdollView {
 
   return {
     container,
-    sync(outfit: OutfitState, dollStyle: DollStyle = 'masculine'): void {
+    sync(
+      outfit: OutfitState,
+      dollStyle: DollStyle = 'masculine',
+      _femPercent?: number
+    ): void {
       rig.sync(outfit, dollStyle);
     },
   };

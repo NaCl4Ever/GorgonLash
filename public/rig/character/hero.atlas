@@ -1,0 +1,21 @@
+hero.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+body-masc
+  bounds: 0,0,80,120
+body-fem
+  bounds: 80,0,80,120
+tunic-linen
+  bounds: 160,0,80,120
+trousers-wool
+  bounds: 240,0,80,120
+sandals-straw
+  bounds: 320,0,80,120
+hair-short
+  bounds: 400,0,80,120
+hair-long-back
+  bounds: 0,120,80,120
+hair-long-front
+  bounds: 80,120,80,120

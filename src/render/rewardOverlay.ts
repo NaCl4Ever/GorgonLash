@@ -17,6 +17,8 @@ import {
 import type { PlayerArt } from '../themes/types';
 import type { HudTheme, ThemeCopy } from '../themes/types';
 import { createPaperdollView, type PaperdollView } from './paperdoll';
+import { createRigPaperdollView } from './rigPaperdoll';
+import type { RigBundle } from '../rig/types';
 import { createTextStyle } from './text';
 
 const OVERLAY_FADE_TIME = 0.35;
@@ -82,6 +84,7 @@ export function createRewardOverlay(
   hud: HudTheme,
   copy: ThemeCopy,
   art: PlayerArt,
+  rigBundle: RigBundle | undefined,
   actions: RewardOverlayActions
 ): RewardOverlayView {
   const overlay = new Container();
@@ -144,7 +147,13 @@ export function createRewardOverlay(
     );
 
     const background = new Graphics();
-    const preview = createPaperdollView(art, 0.72);
+    const preview = rigBundle
+      ? createRigPaperdollView(
+          rigBundle.createSkeleton({ animation: 'idle', autoUpdate: false }),
+          art,
+          0.72
+        )
+      : createPaperdollView(art, 0.72);
     preview.container.position.set(0, 5);
     const name = new Text({
       text: '',
@@ -297,7 +306,15 @@ export function createRewardOverlay(
       card.container.cursor = disabled ? 'default' : 'pointer';
       drawCardBackground(card, overlayTheme, selected);
     }
-    card.preview.sync(previewOutfit(state.outfit, item), state.dollStyle);
+    if (rigBundle) {
+      card.preview.sync(
+        previewOutfit(state.outfit, item),
+        state.dollStyle,
+        score.femPercent
+      );
+    } else {
+      card.preview.sync(previewOutfit(state.outfit, item), state.dollStyle);
+    }
   }
 
   return {

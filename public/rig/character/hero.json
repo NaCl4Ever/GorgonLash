@@ -1,0 +1,543 @@
+{
+  "skeleton": {
+    "hash": "hero",
+    "spine": "4.3.0",
+    "width": 80,
+    "height": 120
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "hip",
+      "parent": "root",
+      "x": 0,
+      "y": 14,
+      "length": 18,
+      "rotation": 90
+    },
+    {
+      "name": "torso",
+      "parent": "hip",
+      "x": 18,
+      "y": 0,
+      "length": 24
+    },
+    {
+      "name": "chest",
+      "parent": "torso",
+      "x": 24,
+      "y": 0,
+      "length": 20
+    },
+    {
+      "name": "neck",
+      "parent": "chest",
+      "x": 20,
+      "y": 0,
+      "length": 10
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 10,
+      "y": 0,
+      "length": 14
+    },
+    {
+      "name": "hairRoot",
+      "parent": "head",
+      "x": 0,
+      "y": 12,
+      "length": 6,
+      "rotation": 90
+    },
+    {
+      "name": "hairChain1",
+      "parent": "hairRoot",
+      "x": 6,
+      "y": 0,
+      "length": 8,
+      "rotation": 0
+    },
+    {
+      "name": "hairChain2",
+      "parent": "hairChain1",
+      "x": 8,
+      "y": 0,
+      "length": 8,
+      "rotation": 0
+    },
+    {
+      "name": "hairChain3",
+      "parent": "hairChain2",
+      "x": 8,
+      "y": 0,
+      "length": 8,
+      "rotation": 0
+    },
+    {
+      "name": "shoulderL",
+      "parent": "chest",
+      "x": 0,
+      "y": 8,
+      "length": 10,
+      "rotation": 170
+    },
+    {
+      "name": "upperArmL",
+      "parent": "shoulderL",
+      "x": 10,
+      "y": 0,
+      "length": 18,
+      "rotation": 0
+    },
+    {
+      "name": "forearmL",
+      "parent": "upperArmL",
+      "x": 18,
+      "y": 0,
+      "length": 16,
+      "rotation": 0
+    },
+    {
+      "name": "handL",
+      "parent": "forearmL",
+      "x": 16,
+      "y": 0,
+      "length": 8
+    },
+    {
+      "name": "shoulderR",
+      "parent": "chest",
+      "x": 0,
+      "y": -8,
+      "length": 10,
+      "rotation": -170
+    },
+    {
+      "name": "upperArmR",
+      "parent": "shoulderR",
+      "x": 10,
+      "y": 0,
+      "length": 18,
+      "rotation": 0
+    },
+    {
+      "name": "forearmR",
+      "parent": "upperArmR",
+      "x": 18,
+      "y": 0,
+      "length": 16,
+      "rotation": 0
+    },
+    {
+      "name": "handR",
+      "parent": "forearmR",
+      "x": 16,
+      "y": 0,
+      "length": 8
+    },
+    {
+      "name": "thighL",
+      "parent": "hip",
+      "x": 0,
+      "y": 6,
+      "length": 22,
+      "rotation": -95
+    },
+    {
+      "name": "calfL",
+      "parent": "thighL",
+      "x": 22,
+      "y": 0,
+      "length": 20,
+      "rotation": 0
+    },
+    {
+      "name": "footL",
+      "parent": "calfL",
+      "x": 20,
+      "y": 0,
+      "length": 10
+    },
+    {
+      "name": "thighR",
+      "parent": "hip",
+      "x": 0,
+      "y": -6,
+      "length": 22,
+      "rotation": 95
+    },
+    {
+      "name": "calfR",
+      "parent": "thighR",
+      "x": 22,
+      "y": 0,
+      "length": 20,
+      "rotation": 0
+    },
+    {
+      "name": "footR",
+      "parent": "calfR",
+      "x": 20,
+      "y": 0,
+      "length": 10
+    }
+  ],
+  "slots": [
+    {
+      "name": "hairBack",
+      "bone": "head"
+    },
+    {
+      "name": "body",
+      "bone": "torso",
+      "attachment": "body-masc"
+    },
+    {
+      "name": "lowerBody",
+      "bone": "hip"
+    },
+    {
+      "name": "shoes",
+      "bone": "footL"
+    },
+    {
+      "name": "upperBody",
+      "bone": "chest"
+    },
+    {
+      "name": "hairFront",
+      "bone": "head"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "body": {
+          "body-masc": {
+            "type": "region",
+            "path": "body-masc",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          },
+          "body-fem": {
+            "type": "region",
+            "path": "body-fem",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          }
+        },
+        "hairBack": {
+          "hair-long-back": {
+            "type": "region",
+            "path": "hair-long-back",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          }
+        },
+        "upperBody": {
+          "tunic-linen": {
+            "type": "region",
+            "path": "tunic-linen",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          }
+        },
+        "lowerBody": {
+          "trousers-wool": {
+            "type": "region",
+            "path": "trousers-wool",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          }
+        },
+        "shoes": {
+          "sandals-straw": {
+            "type": "region",
+            "path": "sandals-straw",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          }
+        },
+        "hairFront": {
+          "hair-short": {
+            "type": "region",
+            "path": "hair-short",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          },
+          "hair-long-front": {
+            "type": "region",
+            "path": "hair-long-front",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          }
+        }
+      }
+    },
+    {
+      "name": "trait-fem",
+      "attachments": {
+        "body": {
+          "body-fem": {
+            "type": "region",
+            "path": "body-fem",
+            "width": 80,
+            "height": 120,
+            "x": 40,
+            "y": 60
+          }
+        }
+      }
+    }
+  ],
+  "events": {
+    "footstep": {
+      "int": 0,
+      "float": 0,
+      "string": null
+    }
+  },
+  "animations": {
+    "idle": {
+      "bones": {
+        "torso": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "time": 1,
+              "x": 0,
+              "y": 1.2
+            },
+            {
+              "time": 2,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        "chest": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 1,
+              "value": 0.8
+            },
+            {
+              "time": 2,
+              "value": 0
+            }
+          ]
+        },
+        "head": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 1,
+              "value": -0.6
+            },
+            {
+              "time": 2,
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    "run": {
+      "bones": {
+        "hip": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "time": 0.15,
+              "x": 0,
+              "y": 2.4
+            },
+            {
+              "time": 0.3,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "time": 0.45,
+              "x": 0,
+              "y": 2.4
+            },
+            {
+              "time": 0.6,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -4
+            },
+            {
+              "time": 0.3,
+              "value": 4
+            },
+            {
+              "time": 0.6,
+              "value": -4
+            }
+          ]
+        },
+        "thighL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -25
+            },
+            {
+              "time": 0.3,
+              "value": 25
+            },
+            {
+              "time": 0.6,
+              "value": -25
+            }
+          ]
+        },
+        "thighR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 25
+            },
+            {
+              "time": 0.3,
+              "value": -25
+            },
+            {
+              "time": 0.6,
+              "value": 25
+            }
+          ]
+        },
+        "calfL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 15
+            },
+            {
+              "time": 0.3,
+              "value": -10
+            },
+            {
+              "time": 0.6,
+              "value": 15
+            }
+          ]
+        },
+        "calfR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -10
+            },
+            {
+              "time": 0.3,
+              "value": 15
+            },
+            {
+              "time": 0.6,
+              "value": -10
+            }
+          ]
+        },
+        "upperArmL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 20
+            },
+            {
+              "time": 0.3,
+              "value": -20
+            },
+            {
+              "time": 0.6,
+              "value": 20
+            }
+          ]
+        },
+        "upperArmR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -20
+            },
+            {
+              "time": 0.3,
+              "value": 20
+            },
+            {
+              "time": 0.6,
+              "value": -20
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "time": 0,
+          "name": "footstep"
+        },
+        {
+          "time": 0.3,
+          "name": "footstep"
+        }
+      ]
+    }
+  },
+  "constraints": [
+    {
+      "type": "physics",
+      "name": "hair-sway",
+      "bone": "hairRoot",
+      "rotate": 1,
+      "inertia": 0.5,
+      "strength": 100,
+      "damping": 0.85,
+      "gravity": 15
+    }
+  ]
+}

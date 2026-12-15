@@ -16,15 +16,15 @@ This directory contains the art direction, trait model, skeleton specification, 
 
 The rework proceeds in six phases:
 
-| Phase | Name                          | Status                                                                                        |
-| ----- | ----------------------------- | --------------------------------------------------------------------------------------------- |
-| 0     | Rigby2D integration spike     | ✅ Complete — `src/rig/spike.test.ts` validates loading, parsing, animation, skins, physics   |
-| 1     | Style lock + rig blueprint    | ✅ Complete — These docs define art direction and skeleton structure                          |
-| 2     | Playable vertical slice       | 🔲 Next — Create `CharacterRig` adapter, layered SVG art, rig export, integrate into gameplay |
-| 3     | Wardrobe/trait conversion     | 🔲 Later — Map existing wardrobe items to rig skins, integrate trait resolution               |
-| 4     | World/UI style alignment      | 🔲 Later — Update backdrop, platforms, HUD to match storybook style                           |
-| 5     | Combat/secondary-motion hooks | 🔲 Later — Add attack/hurt animations, hitboxes, physics chains for hair/cloth                |
-| 6     | Cleanup + tests               | 🔲 Last — Remove old SVG renderer, full test coverage, visual polish                          |
+| Phase | Name                          | Status                                                                                      |
+| ----- | ----------------------------- | ------------------------------------------------------------------------------------------- |
+| 0     | Rigby2D integration spike     | ✅ Complete — `src/rig/spike.test.ts` validates loading, parsing, animation, skins, physics |
+| 1     | Style lock + rig blueprint    | ✅ Complete — These docs define art direction and skeleton structure                        |
+| 2     | Playable vertical slice       | ✅ Complete — `CharacterRig` adapter, hero fixture, feature flag integration                |
+| 3     | Wardrobe/trait conversion     | 🔲 Later — Map existing wardrobe items to rig skins, integrate trait resolution             |
+| 4     | World/UI style alignment      | 🔲 Later — Update backdrop, platforms, HUD to match storybook style                         |
+| 5     | Combat/secondary-motion hooks | 🔲 Later — Add attack/hurt animations, hitboxes, physics chains for hair/cloth              |
+| 6     | Cleanup + tests               | 🔲 Last — Remove old SVG renderer, full test coverage, visual polish                        |
 
 ## Quick Start
 
@@ -36,7 +36,7 @@ The spike validates that Rigby2D works with PixiJS 8.23:
 pnpm test src/rig/spike.test.ts  # 9 tests pass
 ```
 
-### Phase 1 (Current)
+### Phase 1 (Completed)
 
 Review the docs above to understand the art direction and skeleton structure. The trait resolution module is implemented:
 
@@ -44,16 +44,33 @@ Review the docs above to understand the art direction and skeleton structure. Th
 pnpm test src/rig/traits.test.ts  # 23 tests pass
 ```
 
-### Phase 2 (Next)
+### Phase 2 (Completed)
 
-Build the `CharacterRig` adapter that maps `GameState` → `RigbySkeleton`:
+The playable vertical slice is implemented:
 
-1. Create `src/rig/CharacterRig.ts` — adapter with `sync(state)` method
-2. Create layered SVG art for neutral/masc/fem trait extremes
-3. Export rig from Rigby2D editor → `public/rig/character/hero.json` + `.atlas` + `.png`
-4. Integrate into `src/render/player.ts` behind `VITE_USE_RIG` feature flag
-5. Preserve existing debug mode behavior
-6. Run `pnpm check` to verify all tests pass
+- **Hero fixture**: `public/rig/character/hero.{json,atlas,png}` — 23-bone skeleton with wardrobe attachments
+- **CharacterRig adapter**: `src/rig/CharacterRig.ts` — maps GameState to skeleton animation/wardrobe/traits
+- **Player view**: `src/render/rigPlayer.ts` — gameplay renderer with squash/stretch
+- **Paperdoll view**: `src/render/rigPaperdoll.ts` — preview renderer for wardrobe/reward/debug overlays
+- **Feature flag**: `VITE_USE_RIG=true` enables rig rendering (defaults to `false`)
+
+To test the rig:
+
+```bash
+# Enable the rig feature flag
+echo "VITE_USE_RIG=true" > .env.local
+
+# Run the dev server
+pnpm dev
+
+# Open http://localhost:8080 — character renders via Rigby2D
+```
+
+When the flag is off (default), the game uses the legacy SVG renderer. All existing tests pass in both modes.
+
+### Phase 3 (Next)
+
+Map remaining wardrobe items to rig attachments, implement fine-grained trait resolution (body types, face shapes, makeup levels), and add more body/hair variants to the hero fixture.
 
 ## Key Concepts
 
@@ -88,8 +105,11 @@ The `CharacterRig` adapter manages animation transitions based on player state:
 
 ## Testing
 
-- **Unit tests**: `src/rig/spike.test.ts` (9 tests), `src/rig/traits.test.ts` (23 tests)
-- **Integration tests**: `e2e/rig.spec.ts` (Phase 2)
+- **Unit tests**:
+  - `src/rig/spike.test.ts` (9 tests) — Rigby2D data loading and parsing
+  - `src/rig/traits.test.ts` (23 tests) — trait resolution from femPercent
+  - `src/rig/CharacterRig.test.ts` (18 tests) — adapter sync logic, animation state machine, wardrobe/traits application
+- **Integration tests**: `e2e/rig.spec.ts` (Phase 3) — browser-based rig rendering validation
 - **Visual verification**: Open `?debug=1`, equip wardrobe items, verify appearance
 
 ## Performance Targets

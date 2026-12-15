@@ -20,7 +20,9 @@ import type {
   PlayerArt,
   ThemeCopy,
 } from '../themes/types';
-import { createPaperdollView, type PaperdollView } from './paperdoll';
+import { createPaperdollView } from './paperdoll';
+import { createRigPaperdollView } from './rigPaperdoll';
+import type { RigBundle } from '../rig/types';
 import { createTextStyle } from './text';
 
 const SLOT_TABS: readonly { slot: WardrobeSlot; label: string }[] = [
@@ -174,6 +176,7 @@ export function createDebugOverlay(
   hud: HudTheme,
   copy: ThemeCopy,
   art: PlayerArt,
+  rigBundle: RigBundle | undefined,
   actions: DebugOverlayActions
 ): DebugOverlayView {
   const overlay = new Container();
@@ -227,7 +230,13 @@ export function createDebugOverlay(
       alpha: 0.45,
     });
 
-  const paperdoll: PaperdollView = createPaperdollView(art, 2.25);
+  const paperdoll = rigBundle
+    ? createRigPaperdollView(
+        rigBundle.createSkeleton({ animation: 'idle', autoUpdate: false }),
+        art,
+        2.25
+      )
+    : createPaperdollView(art, 2.25);
   paperdoll.container.position.set(-258, 55);
 
   const dollLabel = new Text({
@@ -451,7 +460,6 @@ export function createDebugOverlay(
         return;
       }
 
-      paperdoll.sync(state.outfit, state.dollStyle);
       const outfitKey = Object.entries(state.outfit)
         .map(([slot, item]) => `${slot}:${item}`)
         .join('|');
@@ -479,6 +487,13 @@ export function createDebugOverlay(
       const score = getPresentationForPerks(state.perks, state.debugScoreShift);
       const mascPercent = Math.round(score.mascPercent);
       const femPercent = Math.round(score.femPercent);
+
+      if (rigBundle) {
+        paperdoll.sync(state.outfit, state.dollStyle, femPercent);
+      } else {
+        paperdoll.sync(state.outfit, state.dollStyle);
+      }
+
       mascLabel.text = `${copy.mascLabel} ${mascPercent}%`;
       femLabel.text = `${copy.femLabel} ${femPercent}%`;
       modifierLabel.text = `${copy.debugModifierLabel} ${formatSigned(
