@@ -4,13 +4,13 @@ export interface ThemeRegistryEntry extends ThemeMetadata {
   readonly load: () => Promise<ThemeDefinition>;
 }
 
-export const DEFAULT_THEME_ID = 'halloween';
+export const DEFAULT_THEME_ID = 'vestments';
 
 const THEMES: readonly ThemeRegistryEntry[] = [
   {
-    id: 'halloween',
-    name: 'Halloween',
-    load: async () => (await import('./halloween')).halloweenTheme,
+    id: 'vestments',
+    name: 'Vestments',
+    load: async () => (await import('./vestments')).vestmentsTheme,
   },
 ];
 

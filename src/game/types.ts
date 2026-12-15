@@ -90,7 +90,7 @@ export interface GameSnapshot {
   time: number;
 }
 
-export interface GhostGameDebug {
+export interface GameDebug {
   readonly activeThemeId: string;
   getSnapshot(): GameSnapshot;
   equipItem(itemId: string): void;
@@ -98,6 +98,6 @@ export interface GhostGameDebug {
 
 declare global {
   interface Window {
-    __ghostGame?: GhostGameDebug;
+    __gameDebug?: GameDebug;
   }
 }

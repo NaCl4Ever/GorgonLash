@@ -7,8 +7,8 @@ describe('getRequestedThemeId', () => {
   });
 
   it('falls back to the default theme', () => {
-    expect(getRequestedThemeId('')).toBe('halloween');
-    expect(getRequestedThemeId('?theme=')).toBe('halloween');
-    expect(getRequestedThemeId('?theme=%20%20')).toBe('halloween');
+    expect(getRequestedThemeId('')).toBe('vestments');
+    expect(getRequestedThemeId('?theme=')).toBe('vestments');
+    expect(getRequestedThemeId('?theme=%20%20')).toBe('vestments');
   });
 });

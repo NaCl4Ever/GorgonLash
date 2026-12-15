@@ -13,11 +13,11 @@ test('selects a theme with ?theme and exposes the active theme id', async ({
     errors.push(error.message);
   });
 
-  await page.goto('/?theme=halloween');
-  await page.waitForFunction(() => Boolean(window.__ghostGame));
+  await page.goto('/?theme=vestments');
+  await page.waitForFunction(() => Boolean(window.__gameDebug));
 
-  const themeId = await page.evaluate(() => window.__ghostGame?.activeThemeId);
-  expect(themeId).toBe('halloween');
+  const themeId = await page.evaluate(() => window.__gameDebug?.activeThemeId);
+  expect(themeId).toBe('vestments');
   await expect(page.locator('#gameCanvas')).toBeVisible();
   await expect(page.locator('#bootMessage')).toBeHidden();
   expect(errors).toEqual([]);
@@ -36,17 +36,17 @@ test('shows an error for an unknown theme without requesting theme assets', asyn
   await page.goto('/?theme=missing');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Unknown theme "missing". Available themes: halloween.'
+    'Unknown theme "missing". Available themes: vestments.'
   );
   await expect(page.locator('#gameCanvas')).toBeHidden();
-  expect(await page.evaluate(() => Boolean(window.__ghostGame))).toBe(false);
+  expect(await page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
   expect(themeRequests).toEqual([]);
 });
 
 test('shows a visible error when a theme asset fails to load', async ({
   page,
 }) => {
-  await page.route('**/themes/halloween/wardrobe/body-base.svg', (route) =>
+  await page.route('**/themes/vestments/wardrobe/body-base.svg', (route) =>
     route.fulfill({
       status: 404,
       contentType: 'text/plain',
@@ -57,10 +57,10 @@ test('shows a visible error when a theme asset fails to load', async ({
   await page.goto('/');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Could not load theme "halloween": asset "/themes/halloween/wardrobe/body-base.svg" failed to load'
+    'Could not load theme "vestments": asset "/themes/vestments/wardrobe/body-base.svg" failed to load'
   );
   await expect(page.locator('#gameCanvas')).toBeHidden();
-  expect(await page.evaluate(() => Boolean(window.__ghostGame))).toBe(false);
+  expect(await page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
 });
 
 test('does not start the game until preloading completes', async ({ page }) => {
@@ -69,7 +69,7 @@ test('does not start the game until preloading completes', async ({ page }) => {
     releaseAsset = resolve;
   });
   await page.route(
-    '**/themes/halloween/wardrobe/body-base.svg',
+    '**/themes/vestments/wardrobe/body-base.svg',
     async (route) => {
       await assetGate;
       await route.continue();
@@ -80,15 +80,15 @@ test('does not start the game until preloading completes', async ({ page }) => {
 
   await expect(page.locator('#bootMessage')).toBeVisible();
   await expect(page.locator('#gameCanvas')).toBeHidden();
-  expect(await page.evaluate(() => Boolean(window.__ghostGame))).toBe(false);
+  expect(await page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
 
   await page.keyboard.down('KeyD');
   releaseAsset();
-  await page.waitForFunction(() => Boolean(window.__ghostGame));
+  await page.waitForFunction(() => Boolean(window.__gameDebug));
   await page.waitForTimeout(200);
   await page.keyboard.up('KeyD');
 
-  const snapshot = await page.evaluate(() => window.__ghostGame?.getSnapshot());
+  const snapshot = await page.evaluate(() => window.__gameDebug?.getSnapshot());
   expect(snapshot?.player.x).toBe(64);
   await expect(page.locator('#gameCanvas')).toBeVisible();
   await expect(page.locator('#bootMessage')).toBeHidden();

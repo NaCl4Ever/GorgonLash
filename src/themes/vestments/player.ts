@@ -11,6 +11,6 @@ export function createHumanArt(assets: ThemeAssets): PlayerArt {
       x: 0.5,
       y: HUMANOID_FOOT_BASELINE / HUMANOID_FRAME_HEIGHT,
     },
-    shadowColor: 0x0b0619,
+    shadowColor: 0x11102c,
   };
 }

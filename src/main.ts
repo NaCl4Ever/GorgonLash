@@ -91,7 +91,7 @@ async function main(): Promise<void> {
       nextApp.ticker.remove(update);
     };
 
-    window.__ghostGame = {
+    window.__gameDebug = {
       activeThemeId: preloaded.id,
       getSnapshot: () => snapshotGame(state, LEVEL),
       equipItem: (itemId: string): void => {
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
     removeGameLoop?.();
     activeInput?.destroy();
     app?.ticker.stop();
-    window.__ghostGame = undefined;
+    window.__gameDebug = undefined;
 
     if (preloaded) {
       try {

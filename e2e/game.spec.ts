@@ -3,9 +3,9 @@ import type { GameSnapshot } from '../src/game/types';
 
 async function readSnapshot(page: Page): Promise<GameSnapshot> {
   return page.evaluate(() => {
-    const hook = window.__ghostGame;
+    const hook = window.__gameDebug;
     if (!hook) {
-      throw new Error('Ghostlight debug hook is not ready');
+      throw new Error('Game debug hook is not ready');
     }
     return hook.getSnapshot();
   });
@@ -25,7 +25,7 @@ test('moves, jumps, collects yarn against the clock, and restarts with R', async
   });
 
   await page.goto('/');
-  await page.waitForFunction(() => Boolean(window.__ghostGame));
+  await page.waitForFunction(() => Boolean(window.__gameDebug));
 
   const initial = await readSnapshot(page);
   expect(initial.status).toBe('playing');
@@ -110,12 +110,12 @@ test('swaps paperdoll garments and feature layers through the debug hook', async
   });
 
   await page.goto('/');
-  await page.waitForFunction(() => Boolean(window.__ghostGame));
+  await page.waitForFunction(() => Boolean(window.__gameDebug));
 
   const initial = await readSnapshot(page);
 
   await page.evaluate(() => {
-    window.__ghostGame?.equipItem('vestment-gold');
+    window.__gameDebug?.equipItem('vestment-gold');
   });
   const dressed = await readSnapshot(page);
   expect(dressed.outfit.torso).toBe('vestment-gold');
@@ -128,9 +128,9 @@ test('swaps paperdoll garments and feature layers through the debug hook', async
   ]);
 
   await page.evaluate(() => {
-    window.__ghostGame?.equipItem('cape-rose');
-    window.__ghostGame?.equipItem('hair-long');
-    window.__ghostGame?.equipItem('circlet-gold');
+    window.__gameDebug?.equipItem('cape-rose');
+    window.__gameDebug?.equipItem('hair-long');
+    window.__gameDebug?.equipItem('circlet-gold');
   });
   const layered = await readSnapshot(page);
   expect(layered.outfit).toMatchObject({
