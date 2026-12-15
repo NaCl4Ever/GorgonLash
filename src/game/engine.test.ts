@@ -50,8 +50,8 @@ function floorLevel(overrides: Partial<Level> = {}): Level {
         oneWay: false,
       },
     ],
-    candies: [],
-    portal: { x: 720, y: 0, width: 60, height: 40 },
+    yarn: [],
+    timeLimit: 45,
     ...overrides,
   };
 }
@@ -72,7 +72,7 @@ function settle(state: GameState, level: Level): void {
   run(state, idleInput, 4 * FIXED_STEP, level);
 }
 
-describe('Ghostlight core physics', () => {
+describe('Core physics', () => {
   it('lands on the floor when spawned just above it', () => {
     const level = floorLevel();
     const state = createInitialState(level);
@@ -105,7 +105,7 @@ describe('Ghostlight core physics', () => {
     expect(state.player.grounded).toBe(true);
   });
 
-  it('keeps the ghost inside the world edges', () => {
+  it('keeps the player inside the world edges', () => {
     const leftLevel = floorLevel({ spawn: { x: 2, y: FLOOR_Y } });
     const leftState = createInitialState(leftLevel);
     settle(leftState, leftLevel);
@@ -421,46 +421,89 @@ describe('Ghostlight core physics', () => {
   });
 });
 
-describe('Ghostlight progression', () => {
-  const portalLevel = (): Level =>
+describe('Timed yarn rounds', () => {
+  const yarnLevel = (overrides: Partial<Level> = {}): Level =>
     floorLevel({
       spawn: { x: 20, y: FLOOR_Y },
-      candies: [{ id: 'c1', x: 250, y: 470 }],
-      portal: { x: 100, y: 400, width: 60, height: 100 },
+      yarn: [{ id: 'y1', x: 250, y: 470 }],
+      timeLimit: 10,
+      ...overrides,
     });
 
-  it('keeps the portal locked until every candy is collected, then wins on entry', () => {
-    const level = portalLevel();
+  it('counts down while playing', () => {
+    const level = floorLevel();
+    const state = createInitialState(level);
+    const initialTime = state.timeRemaining;
+    expect(initialTime).toBe(level.timeLimit);
+
+    run(state, idleInput, 0.5, level);
+
+    expect(state.timeRemaining).toBeCloseTo(initialTime - 0.5, 4);
+    expect(state.status).toBe('playing');
+  });
+
+  it('ends the round immediately when the last yarn is collected', () => {
+    const level = yarnLevel();
     const state = createInitialState(level);
     settle(state, level);
 
     run(state, input({ right: true }), 0.5, level);
-    expect(snapshotGame(state, level).portalOpen).toBe(false);
+    expect(state.collectedYarnIds).toEqual([]);
     expect(state.status).toBe('playing');
-    expect(state.winTimer).toBe(0);
 
     run(state, input({ right: true }), 0.7, level);
-    expect(snapshotGame(state, level).portalOpen).toBe(true);
-    expect(state.collectedCandyIds).toEqual(['c1']);
-    expect(state.status).toBe('playing');
-
-    run(state, input({ left: true }), 1.2, level);
-    expect(state.status).toBe('won');
-
     const snapshot = snapshotGame(state, level);
-    expect(snapshot.portalOpen).toBe(true);
-    expect(snapshot.candiesTotal).toBe(1);
-    snapshot.collectedCandyIds.push('not-real');
-    expect(state.collectedCandyIds).toEqual(['c1']);
+    expect(snapshot.status).toBe('round-over');
+    expect(snapshot.roundResult).toBe('all-yarn');
+    expect(snapshot.collectedYarnIds).toEqual(['y1']);
+    expect(snapshot.yarnTotal).toBe(1);
+    expect(snapshot.timeRemaining).toBeGreaterThan(8);
+    expect(snapshot.roundOverTimer).toBeGreaterThan(0);
+
+    snapshot.collectedYarnIds.push('not-real');
+    expect(state.collectedYarnIds).toEqual(['y1']);
 
     const frozenX = state.player.x;
-    const winTimerBefore = state.winTimer;
+    const frozenTime = state.timeRemaining;
+    const roundOverTimerBefore = state.roundOverTimer;
     stepGame(state, idleInput, level);
     expect(state.player.x).toBe(frozenX);
-    expect(state.winTimer).toBeCloseTo(winTimerBefore + FIXED_STEP);
+    expect(state.timeRemaining).toBe(frozenTime);
+    expect(state.roundOverTimer).toBeCloseTo(roundOverTimerBefore + FIXED_STEP);
   });
 
-  it('respawns after falling off the map and keeps collected candy', () => {
+  it('ends the round when the timer expires with partial yarn and stops the clock', () => {
+    const level = yarnLevel({
+      yarn: [
+        { id: 'near', x: 250, y: 470 },
+        { id: 'far', x: 760, y: 470 },
+      ],
+      timeLimit: 1.5,
+    });
+    const state = createInitialState(level);
+    settle(state, level);
+
+    run(state, input({ right: true }), 1, level);
+    expect(state.status).toBe('playing');
+    expect(state.collectedYarnIds).toEqual(['near']);
+
+    run(state, idleInput, 0.5, level);
+    const snapshot = snapshotGame(state, level);
+    expect(snapshot.status).toBe('round-over');
+    expect(snapshot.roundResult).toBe('time-up');
+    expect(snapshot.collectedYarnIds).toEqual(['near']);
+    expect(snapshot.yarnTotal).toBe(2);
+    expect(snapshot.timeRemaining).toBe(0);
+
+    const frozenX = state.player.x;
+    const roundOverTimerBefore = state.roundOverTimer;
+    stepGame(state, input({ right: true }), level);
+    expect(state.player.x).toBe(frozenX);
+    expect(state.timeRemaining).toBe(0);
+    expect(state.roundOverTimer).toBeCloseTo(roundOverTimerBefore + FIXED_STEP);
+  });
+
+  it('respawns after falling off the map, keeps yarn, and lets the clock run', () => {
     const level = floorLevel({
       spawn: { x: 60, y: FLOOR_Y },
       platforms: [
@@ -473,11 +516,14 @@ describe('Ghostlight progression', () => {
           oneWay: false,
         },
       ],
-      candies: [{ id: 'c1', x: 120, y: 470 }],
-      portal: { x: 720, y: 400, width: 60, height: 100 },
+      yarn: [
+        { id: 'y1', x: 120, y: 470 },
+        { id: 'y2', x: 760, y: 470 },
+      ],
     });
     const state = createInitialState(level);
     settle(state, level);
+    const timeBeforeFall = state.timeRemaining;
 
     let steps = 0;
     while (state.respawnCount === 0 && steps < 240) {
@@ -491,29 +537,35 @@ describe('Ghostlight progression', () => {
     expect(state.player.y).toBe(level.spawn.y);
     expect(state.player.vx).toBe(0);
     expect(state.player.vy).toBe(0);
-    expect(state.collectedCandyIds).toEqual(['c1']);
+    expect(state.collectedYarnIds).toEqual(['y1']);
     expect(state.respawnFlashTimer).toBeCloseTo(RESPAWN_FLASH_TIME);
     expect(state.status).toBe('playing');
+    expect(state.timeRemaining).toBeLessThan(timeBeforeFall);
+    expect(state.timeRemaining).toBeGreaterThan(0);
   });
 
-  it('restarts the whole run when R is pressed', () => {
+  it('restarts the whole round when R is pressed', () => {
     const state = createInitialState(LEVEL);
     run(state, input({ right: true }), 0.4, LEVEL);
-    state.collectedCandyIds = ['candy-1', 'candy-2'];
-    state.status = 'won';
-    state.winTimer = 1.2;
+    state.collectedYarnIds = ['yarn-1', 'yarn-2'];
+    state.status = 'round-over';
+    state.roundResult = 'time-up';
+    state.roundOverTimer = 1.2;
+    state.timeRemaining = 0;
     state.respawnCount = 2;
 
     stepGame(state, input({ restart: true }), LEVEL);
 
     const snapshot = snapshotGame(state, LEVEL);
     expect(snapshot.status).toBe('playing');
-    expect(snapshot.collectedCandyIds).toEqual([]);
-    expect(snapshot.candiesTotal).toBe(5);
-    expect(snapshot.portalOpen).toBe(false);
+    expect(snapshot.collectedYarnIds).toEqual([]);
+    expect(snapshot.yarnTotal).toBe(5);
+    expect(snapshot.timeLimit).toBe(LEVEL.timeLimit);
+    expect(snapshot.timeRemaining).toBe(LEVEL.timeLimit);
+    expect(snapshot.roundResult).toBeNull();
+    expect(snapshot.roundOverTimer).toBe(0);
     expect(snapshot.respawnCount).toBe(0);
     expect(snapshot.time).toBe(0);
-    expect(snapshot.winTimer).toBe(0);
     expect(state.player.x).toBe(LEVEL.spawn.x);
     expect(state.player.y).toBe(LEVEL.spawn.y);
     expect(state.player.grounded).toBe(false);
@@ -523,30 +575,27 @@ describe('Ghostlight progression', () => {
   it('resetGame restores a fresh state without replacing the object reference', () => {
     const state = createInitialState(LEVEL);
     run(state, input({ right: true }), 0.3, LEVEL);
-    state.collectedCandyIds.push('candy-1');
+    state.collectedYarnIds.push('yarn-1');
 
     resetGame(state, LEVEL);
 
-    expect(state.collectedCandyIds).toEqual([]);
+    expect(state.collectedYarnIds).toEqual([]);
     expect(state.player.x).toBe(LEVEL.spawn.x);
     expect(state.time).toBe(0);
+    expect(state.timeRemaining).toBe(LEVEL.timeLimit);
   });
 });
 
-describe('Ghostlight level data', () => {
-  it('ships five candies and a portal that sits on solid ground', () => {
-    expect(LEVEL.candies).toHaveLength(5);
-    expect(new Set(LEVEL.candies.map((candy) => candy.id)).size).toBe(5);
-
-    const portal = LEVEL.portal;
-    const supportingGround = LEVEL.platforms.find(
-      (platform) =>
-        !platform.oneWay &&
-        platform.x <= portal.x &&
-        platform.x + platform.width >= portal.x + portal.width &&
-        platform.y === portal.y + portal.height
-    );
-    expect(supportingGround).toBeDefined();
+describe('Level data', () => {
+  it('ships five unique yarn collectibles, a positive time limit, and no portal', () => {
+    expect(LEVEL.yarn).toHaveLength(5);
+    expect(new Set(LEVEL.yarn.map((yarn) => yarn.id)).size).toBe(5);
+    expect(LEVEL.timeLimit).toBeGreaterThan(0);
+    expect('portal' in LEVEL).toBe(false);
+    for (const yarn of LEVEL.yarn) {
+      expect(yarn.x).toBeGreaterThanOrEqual(0);
+      expect(yarn.x).toBeLessThanOrEqual(WORLD_WIDTH);
+    }
     expect(JUMP_CUT_SPEED).toBeLessThan(JUMP_SPEED);
   });
 });

@@ -1,5 +1,5 @@
 import type { Container, Graphics, Texture } from 'pixi.js';
-import type { Candy, GameState, Level, Rect } from '../game/types';
+import type { GameState, Level, Yarn } from '../game/types';
 
 export type ThemeAssets = Readonly<Record<string, Texture>>;
 
@@ -29,10 +29,10 @@ export interface ThemeCopy {
   title: string;
   subtitle: string;
   collectibleLabel: string;
-  gateOpen: string;
-  winTitle: string;
-  winSubtitle: string;
-  winPrompt: string;
+  timerLabel: string;
+  allYarnTitle: string;
+  timeUpTitle: string;
+  roundOverPrompt: string;
 }
 
 export interface TextStrokeToken {
@@ -64,12 +64,13 @@ export interface HudTheme {
     title: HudTextStyle;
     subtitle: HudTextStyle;
     collectibleLabel: HudTextStyle;
+    timerLabel: HudTextStyle;
     counterValue: HudTextStyle;
+    timerValue: HudTextStyle;
     hint: HudTextStyle;
-    toast: HudTextStyle;
-    winTitle: HudTextStyle;
-    winSubtitle: HudTextStyle;
-    winPrompt: HudTextStyle;
+    overlayTitle: HudTextStyle;
+    overlaySubtitle: HudTextStyle;
+    overlayPrompt: HudTextStyle;
   };
   counter: {
     background: number;
@@ -120,13 +121,6 @@ export interface CollectibleView {
   palette: CollectiblePalette;
 }
 
-export interface GateView {
-  container: Container;
-  centerX: number;
-  centerY: number;
-  sync(open: boolean, time: number): void;
-}
-
 export interface PlayerArt {
   texture: Texture;
   baseScale: number;
@@ -149,10 +143,9 @@ export interface ThemeDefinition {
   createDecor(level: Level, assets: ThemeAssets): Container;
   createPlayer(assets: ThemeAssets): PlayerArt;
   createCollectible(
-    candy: Candy,
+    yarn: Yarn,
     index: number,
     assets: ThemeAssets
   ): CollectibleView;
-  createGate(portal: Rect, assets: ThemeAssets): GateView;
   createHudIcon(assets: ThemeAssets): Container;
 }

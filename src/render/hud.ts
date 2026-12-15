@@ -3,18 +3,16 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from '../game/constants';
 import type { GameState } from '../game/types';
 import type { HudTextStyle, HudTheme, ThemeCopy } from '../themes/types';
 
-const TOAST_DURATION = 2.6;
-const WIN_PANEL_SCALE_MIN = 0.92;
-const WIN_FADE_TIME = 0.35;
-const WIN_POP_TIME = 0.4;
+const OVERLAY_PANEL_SCALE_MIN = 0.92;
+const OVERLAY_FADE_TIME = 0.35;
+const OVERLAY_POP_TIME = 0.4;
+const LOW_TIME_WARNING_SECONDS = 10;
 const CONTROLS_HINT =
   'A / D  move   ·   W  jump   ·   S  drop + fast-fall   ·   R  restart';
 
 export interface HudView {
   container: Container;
   update(state: GameState): void;
-  showToast(message: string, time: number): void;
-  hideToast(): void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -24,6 +22,13 @@ function clamp(value: number, min: number, max: number): number {
 function easeOutCubic(value: number): number {
   const inverse = 1 - clamp(value, 0, 1);
   return 1 - inverse * inverse * inverse;
+}
+
+function formatTime(seconds: number): string {
+  const total = Math.max(0, Math.ceil(seconds));
+  const minutes = Math.floor(total / 60);
+  const remainder = total % 60;
+  return `${minutes}:${remainder.toString().padStart(2, '0')}`;
 }
 
 function createTextStyle(style: HudTextStyle) {
@@ -54,7 +59,8 @@ function createTextStyle(style: HudTextStyle) {
 }
 
 export function createHudView(
-  totalCandies: number,
+  totalYarn: number,
+  timeLimit: number,
   hud: HudTheme,
   copy: ThemeCopy,
   collectibleIcon: Container
@@ -74,6 +80,36 @@ export function createHudView(
   });
   subtitle.position.set(27, 55);
   subtitle.alpha = 0.92;
+
+  const timerView = new Container();
+  timerView.position.set(558, 43);
+
+  const timerBackground = new Graphics()
+    .roundRect(-54, -23, 108, 46, 23)
+    .fill({ color: counter.background, alpha: counter.backgroundAlpha })
+    .stroke({ width: 2, color: counter.border, alpha: counter.borderAlpha })
+    .roundRect(-50, -19, 100, 38, 19)
+    .stroke({
+      width: 1,
+      color: counter.innerBorder,
+      alpha: counter.innerBorderAlpha,
+    });
+
+  const timerLabel = new Text({
+    text: copy.timerLabel,
+    style: createTextStyle(styles.timerLabel),
+  });
+  timerLabel.anchor.set(0.5, 0);
+  timerLabel.position.set(0, -15);
+
+  const timerValue = new Text({
+    text: formatTime(timeLimit),
+    style: createTextStyle(styles.timerValue),
+  });
+  timerValue.anchor.set(0.5, 0);
+  timerValue.position.set(0, -2);
+
+  timerView.addChild(timerBackground, timerLabel, timerValue);
 
   const counterView = new Container();
   counterView.position.set(700, 43);
@@ -98,7 +134,7 @@ export function createHudView(
   counterLabel.position.set(-28, -15);
 
   const counterValue = new Text({
-    text: `0 / ${totalCandies}`,
+    text: `0 / ${totalYarn}`,
     style: createTextStyle(styles.counterValue),
   });
   counterValue.position.set(-28, -2);
@@ -123,14 +159,6 @@ export function createHudView(
   });
   hintContainer.addChild(hintBackground, hintText);
 
-  const toast = new Text({
-    text: '',
-    anchor: 0.5,
-    style: createTextStyle(styles.toast),
-  });
-  toast.position.set(WORLD_WIDTH / 2, 88);
-  toast.visible = false;
-
   const overlay = new Container();
   overlay.visible = false;
   overlay.alpha = 0;
@@ -139,69 +167,68 @@ export function createHudView(
     .rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
     .fill({ color: overlayTheme.dim, alpha: overlayTheme.dimAlpha });
 
-  const winPanel = new Container();
-  winPanel.position.set(WORLD_WIDTH / 2, 300);
+  const panel = new Container();
+  panel.position.set(WORLD_WIDTH / 2, 300);
 
   const panelBackground = new Graphics()
-    .roundRect(-250, -118, 500, 236, 28)
+    .roundRect(-280, -118, 560, 236, 28)
     .fill({ color: overlayTheme.panel, alpha: overlayTheme.panelAlpha })
     .stroke({ width: 3, color: overlayTheme.panelBorder })
-    .roundRect(-240, -108, 480, 216, 22)
+    .roundRect(-270, -108, 540, 216, 22)
     .stroke({
       width: 1.5,
       color: overlayTheme.panelInnerBorder,
       alpha: overlayTheme.panelInnerBorderAlpha,
     })
-    .star(-208, -82, 4, 8, 2.6)
+    .star(-238, -82, 4, 8, 2.6)
     .fill(overlayTheme.ornamentPrimary)
-    .star(208, -82, 4, 8, 2.6)
+    .star(238, -82, 4, 8, 2.6)
     .fill(overlayTheme.ornamentPrimary)
-    .star(-178, 82, 4, 5, 1.6)
+    .star(-208, 82, 4, 5, 1.6)
     .fill(overlayTheme.ornamentSecondary)
-    .star(182, 82, 4, 5, 1.6)
+    .star(212, 82, 4, 5, 1.6)
     .fill(overlayTheme.ornamentTertiary);
 
-  const winTitle = new Text({
-    text: copy.winTitle,
+  const overlayTitle = new Text({
+    text: copy.allYarnTitle,
     anchor: 0.5,
-    style: createTextStyle(styles.winTitle),
+    style: createTextStyle(styles.overlayTitle),
   });
-  winTitle.position.set(0, -46);
+  overlayTitle.position.set(0, -46);
 
-  const winSubtitle = new Text({
-    text: copy.winSubtitle,
+  const overlaySubtitle = new Text({
+    text: '',
     anchor: 0.5,
-    style: createTextStyle(styles.winSubtitle),
+    style: createTextStyle(styles.overlaySubtitle),
   });
-  winSubtitle.position.set(0, 8);
+  overlaySubtitle.position.set(0, 8);
 
-  const winPrompt = new Text({
-    text: copy.winPrompt,
+  const overlayPrompt = new Text({
+    text: copy.roundOverPrompt,
     anchor: 0.5,
-    style: createTextStyle(styles.winPrompt),
+    style: createTextStyle(styles.overlayPrompt),
   });
-  winPrompt.position.set(0, 64);
+  overlayPrompt.position.set(0, 64);
 
-  winPanel.addChild(panelBackground, winTitle, winSubtitle, winPrompt);
-  overlay.addChild(dim, winPanel);
+  panel.addChild(panelBackground, overlayTitle, overlaySubtitle, overlayPrompt);
+  overlay.addChild(dim, panel);
 
   container.addChild(
     hintContainer,
     title,
     subtitle,
+    timerView,
     counterView,
-    toast,
     overlay
   );
 
   let lastCount = -1;
   let lastCollectTime = Number.NEGATIVE_INFINITY;
-  let toastStart: number | null = null;
 
   return {
     container,
     update(state: GameState): void {
-      const count = state.collectedCandyIds.length;
+      const count = state.collectedYarnIds.length;
 
       if (lastCount >= 0 && count > lastCount) {
         lastCollectTime = state.time;
@@ -211,46 +238,43 @@ export function createHudView(
       }
       lastCount = count;
 
-      counterValue.text = `${count} / ${totalCandies}`;
+      counterValue.text = `${count} / ${totalYarn}`;
       const sinceCollect = state.time - lastCollectTime;
       const collectPulse =
         sinceCollect >= 0 && sinceCollect < 0.28 ? 1 - sinceCollect / 0.28 : 0;
       counterView.scale.set(1 + 0.12 * easeOutCubic(collectPulse));
 
-      if (toastStart === null) {
-        toast.visible = false;
+      timerValue.text = formatTime(state.timeRemaining);
+      const lowTime =
+        state.status === 'playing' &&
+        state.timeRemaining <= LOW_TIME_WARNING_SECONDS;
+      if (lowTime) {
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 11);
+        timerView.scale.set(1 + 0.03 * pulse);
+        timerValue.alpha = 0.72 + 0.28 * pulse;
       } else {
-        const elapsed = state.time - toastStart;
-        if (elapsed < 0 || elapsed > TOAST_DURATION) {
-          toast.visible = false;
-        } else {
-          toast.visible = true;
-          const fadeIn = clamp(elapsed / 0.25, 0, 1);
-          const fadeOut = clamp((TOAST_DURATION - elapsed) / 0.45, 0, 1);
-          toast.alpha = Math.min(fadeIn, fadeOut);
-          toast.y = 88 - 6 * (1 - easeOutCubic(fadeIn));
-        }
+        timerView.scale.set(1);
+        timerValue.alpha = 1;
       }
 
-      const won = state.status === 'won';
-      overlay.visible = won;
-      if (won) {
-        const fade = clamp(state.winTimer / WIN_FADE_TIME, 0, 1);
+      const roundOver = state.status === 'round-over';
+      overlay.visible = roundOver;
+      if (roundOver) {
+        overlayTitle.text =
+          state.roundResult === 'all-yarn'
+            ? copy.allYarnTitle
+            : copy.timeUpTitle;
+        overlaySubtitle.text = `${count} / ${totalYarn} threads gathered`;
+
+        const fade = clamp(state.roundOverTimer / OVERLAY_FADE_TIME, 0, 1);
         overlay.alpha = easeOutCubic(fade);
-        const pop = clamp(state.winTimer / WIN_POP_TIME, 0, 1);
-        winPanel.scale.set(
-          WIN_PANEL_SCALE_MIN + (1 - WIN_PANEL_SCALE_MIN) * easeOutCubic(pop)
+        const pop = clamp(state.roundOverTimer / OVERLAY_POP_TIME, 0, 1);
+        panel.scale.set(
+          OVERLAY_PANEL_SCALE_MIN +
+            (1 - OVERLAY_PANEL_SCALE_MIN) * easeOutCubic(pop)
         );
-        winPrompt.alpha = 0.65 + 0.35 * Math.sin(state.time * 4.2);
+        overlayPrompt.alpha = 0.65 + 0.35 * Math.sin(state.time * 4.2);
       }
-    },
-    showToast(message: string, time: number): void {
-      toast.text = message;
-      toastStart = time;
-    },
-    hideToast(): void {
-      toastStart = null;
-      toast.visible = false;
     },
   };
 }

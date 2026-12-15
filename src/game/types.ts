@@ -12,24 +12,17 @@ export interface Platform {
   oneWay: boolean;
 }
 
-export interface Candy {
+export interface Yarn {
   id: string;
   x: number;
   y: number;
 }
 
-export interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 export interface Level {
   spawn: Point;
   platforms: Platform[];
-  candies: Candy[];
-  portal: Rect;
+  yarn: Yarn[];
+  timeLimit: number;
 }
 
 export interface GameInput {
@@ -56,14 +49,18 @@ export interface PlayerState {
   landSquashTimer: number;
 }
 
-export type GameStatus = 'playing' | 'won';
+export type GameStatus = 'playing' | 'round-over';
+
+export type RoundResult = 'all-yarn' | 'time-up';
 
 export interface GameState {
   player: PlayerState;
-  collectedCandyIds: string[];
+  collectedYarnIds: string[];
   status: GameStatus;
+  roundResult: RoundResult | null;
   time: number;
-  winTimer: number;
+  timeRemaining: number;
+  roundOverTimer: number;
   respawnCount: number;
   respawnFlashTimer: number;
 }
@@ -78,12 +75,14 @@ export interface GameSnapshot {
     facing: 1 | -1;
     grounded: boolean;
   };
-  collectedCandyIds: string[];
-  candiesTotal: number;
-  portalOpen: boolean;
+  collectedYarnIds: string[];
+  yarnTotal: number;
+  timeLimit: number;
+  timeRemaining: number;
+  roundResult: RoundResult | null;
+  roundOverTimer: number;
   respawnCount: number;
   time: number;
-  winTimer: number;
 }
 
 export interface GhostGameDebug {

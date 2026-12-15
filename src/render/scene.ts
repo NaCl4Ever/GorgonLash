@@ -91,7 +91,7 @@ export function createGameScene(
   level: Level
 ): GameScene {
   const root = new Container();
-  const { copy, palette } = theme;
+  const { palette } = theme;
 
   const backdrop = theme.createBackdrop(assets);
   root.addChild(backdrop.container);
@@ -102,14 +102,11 @@ export function createGameScene(
   const decorView = theme.createDecor(level, assets);
   root.addChild(decorView);
 
-  const collectibleViews = level.candies.map((candy, index) => {
-    const view = theme.createCollectible(candy, index, assets);
+  const collectibleViews = level.yarn.map((yarn, index) => {
+    const view = theme.createCollectible(yarn, index, assets);
     root.addChild(view.container);
     return view;
   });
-
-  const gateView = theme.createGate(level.portal, assets);
-  root.addChild(gateView.container);
 
   const playerView = createPlayerView(theme.createPlayer(assets));
   root.addChild(playerView.container);
@@ -118,16 +115,16 @@ export function createGameScene(
   root.addChild(fxLayer);
 
   const hudView = createHudView(
-    level.candies.length,
+    level.yarn.length,
+    level.timeLimit,
     theme.hud,
-    copy,
+    theme.copy,
     theme.createHudIcon(assets)
   );
   root.addChild(hudView.container);
 
   const particles: Particle[] = [];
   let lastCollected = new Set<string>();
-  let lastOpen = false;
   let lastRespawnCount = 0;
   let lastStatus: GameState['status'] = 'playing';
   let lastTime = 0;
@@ -144,7 +141,8 @@ export function createGameScene(
     sync(state: GameState): void {
       const time = state.time;
       const resetDetected =
-        time < lastTime || (state.status === 'playing' && lastStatus === 'won');
+        time < lastTime ||
+        (state.status === 'playing' && lastStatus === 'round-over');
       if (resetDetected) {
         clearParticles();
       }
@@ -153,15 +151,12 @@ export function createGameScene(
       backdrop.update(time);
       playerView.sync(state);
 
-      const open = state.collectedCandyIds.length >= level.candies.length;
-      gateView.sync(open, time);
-
-      const collected = new Set(state.collectedCandyIds);
-      level.candies.forEach((candy, index) => {
+      const collected = new Set(state.collectedYarnIds);
+      level.yarn.forEach((yarn, index) => {
         const view = collectibleViews[index];
-        const isCollected = collected.has(candy.id);
+        const isCollected = collected.has(yarn.id);
         syncCollectibleView(view, isCollected, time);
-        if (isCollected && !lastCollected.has(candy.id)) {
+        if (isCollected && !lastCollected.has(yarn.id)) {
           spawnBurst(
             fxLayer,
             particles,
@@ -181,23 +176,6 @@ export function createGameScene(
         }
       });
 
-      if (open && !lastOpen) {
-        spawnBurst(
-          fxLayer,
-          particles,
-          gateView.centerX,
-          gateView.centerY - 10,
-          22,
-          palette.burstColors,
-          150,
-          3.6,
-          0.65
-        );
-        hudView.showToast(copy.gateOpen, time);
-      } else if (!open && lastOpen) {
-        hudView.hideToast();
-      }
-
       if (state.respawnCount > lastRespawnCount) {
         spawnBurst(
           fxLayer,
@@ -212,22 +190,25 @@ export function createGameScene(
         );
       }
 
-      if (state.status === 'won' && lastStatus !== 'won') {
+      if (
+        state.status === 'round-over' &&
+        lastStatus === 'playing' &&
+        state.roundResult === 'all-yarn'
+      ) {
         spawnBurst(
           fxLayer,
           particles,
-          gateView.centerX,
-          gateView.centerY - 10,
-          28,
+          state.player.x + PLAYER_WIDTH / 2,
+          state.player.y + PLAYER_HEIGHT / 2,
+          24,
           palette.burstColors,
-          180,
-          4,
-          0.8
+          170,
+          3.8,
+          0.75
         );
       }
 
       lastCollected = collected;
-      lastOpen = open;
       lastRespawnCount = state.respawnCount;
       lastStatus = state.status;
       lastTime = time;

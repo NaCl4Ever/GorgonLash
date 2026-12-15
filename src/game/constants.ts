@@ -30,4 +30,4 @@ export const LAND_SQUASH_TIME = 0.16;
 export const LAND_SQUASH_MIN_SPEED = 220;
 export const RESPAWN_FLASH_TIME = 0.4;
 export const PLAYER_FALL_LIMIT = WORLD_HEIGHT + 80;
-export const CANDY_PICKUP_RADIUS = 15;
+export const YARN_PICKUP_RADIUS = 15;

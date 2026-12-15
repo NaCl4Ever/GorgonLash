@@ -1,10 +1,6 @@
 import type { ThemeDefinition } from '../types';
 import { createBackdrop } from './backdrop';
-import {
-  createCollectibleView,
-  createGateView,
-  createGhostArt,
-} from './entities';
+import { createCollectibleView, createGhostArt } from './entities';
 import { createHudIcon } from './hud';
 import { createPlatformsView, createPumpkinDecor } from './scenery';
 import { halloweenCopy, halloweenHud, halloweenPalette } from './tokens';
@@ -20,7 +16,6 @@ export const halloweenTheme: ThemeDefinition = {
   createPlatforms: (level) => createPlatformsView(level),
   createDecor: () => createPumpkinDecor(),
   createPlayer: (assets) => createGhostArt(assets.ghost),
-  createCollectible: (candy, index) => createCollectibleView(candy, index),
-  createGate: (portal) => createGateView(portal),
+  createCollectible: (yarn, index) => createCollectibleView(yarn, index),
   createHudIcon: () => createHudIcon(),
 };

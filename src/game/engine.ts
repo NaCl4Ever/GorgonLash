@@ -1,6 +1,6 @@
 import {
   AIR_ACCELERATION,
-  CANDY_PICKUP_RADIUS,
+  YARN_PICKUP_RADIUS,
   COYOTE_TIME,
   DROP_THROUGH_NUDGE,
   DROP_THROUGH_TIME,
@@ -31,6 +31,7 @@ import type {
   Level,
   Platform,
   PlayerState,
+  RoundResult,
 } from './types';
 
 const EPSILON = 0.001;
@@ -192,31 +193,43 @@ function moveVertically(
   return { landed: false, platform: null, hitCeiling: false };
 }
 
-function isPortalOpen(state: GameState, level: Level): boolean {
-  return state.collectedCandyIds.length >= level.candies.length;
+function allYarnCollected(state: GameState, level: Level): boolean {
+  return (
+    level.yarn.length > 0 && state.collectedYarnIds.length >= level.yarn.length
+  );
 }
 
-function collectCandies(state: GameState, level: Level): void {
+function collectYarn(state: GameState, level: Level): void {
   const player = state.player;
 
-  for (const candy of level.candies) {
-    if (state.collectedCandyIds.includes(candy.id)) {
+  for (const yarn of level.yarn) {
+    if (state.collectedYarnIds.includes(yarn.id)) {
       continue;
     }
     if (
       circleIntersectsRect(
-        candy.x,
-        candy.y,
-        CANDY_PICKUP_RADIUS,
+        yarn.x,
+        yarn.y,
+        YARN_PICKUP_RADIUS,
         player.x,
         player.y,
         PLAYER_WIDTH,
         PLAYER_HEIGHT
       )
     ) {
-      state.collectedCandyIds.push(candy.id);
+      state.collectedYarnIds.push(yarn.id);
     }
   }
+}
+
+function finishRound(state: GameState, result: RoundResult): void {
+  state.status = 'round-over';
+  state.roundResult = result;
+  state.roundOverTimer = 0;
+  state.player.vx = 0;
+  state.player.vy = 0;
+  state.player.coyoteTimer = 0;
+  state.player.jumpBufferTimer = 0;
 }
 
 function respawnPlayer(state: GameState, level: Level): void {
@@ -251,10 +264,12 @@ export function createInitialState(level: Level = LEVEL): GameState {
       dropThroughTimer: 0,
       landSquashTimer: 0,
     },
-    collectedCandyIds: [],
+    collectedYarnIds: [],
     status: 'playing',
+    roundResult: null,
     time: 0,
-    winTimer: 0,
+    timeRemaining: level.timeLimit,
+    roundOverTimer: 0,
     respawnCount: 0,
     respawnFlashTimer: 0,
   };
@@ -278,10 +293,12 @@ export function stepGame(
   state.time += dt;
   state.respawnFlashTimer = Math.max(0, state.respawnFlashTimer - dt);
 
-  if (state.status === 'won') {
-    state.winTimer += dt;
+  if (state.status === 'round-over') {
+    state.roundOverTimer += dt;
     return;
   }
+
+  state.timeRemaining = Math.max(0, state.timeRemaining - dt);
 
   const player = state.player;
 
@@ -369,21 +386,14 @@ export function stepGame(
 
   if (player.y > PLAYER_FALL_LIMIT) {
     respawnPlayer(state, level);
-    return;
+  } else {
+    collectYarn(state, level);
   }
 
-  collectCandies(state, level);
-
-  if (
-    isPortalOpen(state, level) &&
-    rectsOverlap(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, level.portal)
-  ) {
-    state.status = 'won';
-    state.winTimer = 0;
-    player.vx = 0;
-    player.vy = 0;
-    player.grounded = true;
-    player.groundPlatformId = null;
+  if (allYarnCollected(state, level)) {
+    finishRound(state, 'all-yarn');
+  } else if (state.timeRemaining <= 0) {
+    finishRound(state, 'time-up');
   }
 }
 
@@ -401,11 +411,13 @@ export function snapshotGame(
       facing: state.player.facing,
       grounded: state.player.grounded,
     },
-    collectedCandyIds: [...state.collectedCandyIds],
-    candiesTotal: level.candies.length,
-    portalOpen: isPortalOpen(state, level),
+    collectedYarnIds: [...state.collectedYarnIds],
+    yarnTotal: level.yarn.length,
+    timeLimit: level.timeLimit,
+    timeRemaining: state.timeRemaining,
+    roundResult: state.roundResult,
+    roundOverTimer: state.roundOverTimer,
     respawnCount: state.respawnCount,
     time: state.time,
-    winTimer: state.winTimer,
   };
 }

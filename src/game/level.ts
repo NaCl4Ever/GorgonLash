@@ -71,12 +71,12 @@ export const LEVEL: Level = {
       oneWay: true,
     },
   ],
-  candies: [
-    { id: 'candy-1', x: 200, y: 510 },
-    { id: 'candy-2', x: 106, y: 412 },
-    { id: 'candy-3', x: 244, y: 320 },
-    { id: 'candy-4', x: 476, y: 388 },
-    { id: 'candy-5', x: 660, y: 344 },
+  yarn: [
+    { id: 'yarn-1', x: 200, y: 510 },
+    { id: 'yarn-2', x: 106, y: 412 },
+    { id: 'yarn-3', x: 244, y: 320 },
+    { id: 'yarn-4', x: 476, y: 388 },
+    { id: 'yarn-5', x: 660, y: 344 },
   ],
-  portal: { x: 724, y: 414, width: 56, height: 134 },
+  timeLimit: 45,
 };

@@ -5,12 +5,12 @@ const TITLE_FONT = 'Georgia, "Times New Roman", serif';
 
 export const halloweenCopy: ThemeCopy = {
   title: 'GHOSTLIGHT',
-  subtitle: 'COLLECT THE CANDY · ESCAPE THE GRAVEYARD',
-  collectibleLabel: 'CANDY',
-  gateOpen: 'The crypt gate is open!',
-  winTitle: 'Boo! You escaped!',
-  winSubtitle: 'The graveyard is yours, little ghost.',
-  winPrompt: 'Press R to haunt again',
+  subtitle: 'GATHER THE YARN · BEAT THE CLOCK',
+  collectibleLabel: 'YARN',
+  timerLabel: 'TIME',
+  allYarnTitle: 'Every thread gathered!',
+  timeUpTitle: "Time's up!",
+  roundOverPrompt: 'Press R to try again',
 };
 
 export const halloweenPalette: ThemePalette = {
@@ -57,7 +57,28 @@ export const halloweenHud: HudTheme = {
       fill: 0xcbb8ef,
       letterSpacing: 1.6,
     },
+    timerLabel: {
+      fontFamily: DISPLAY_FONT,
+      fontSize: 9.5,
+      fontWeight: 'bold',
+      fill: 0xcbb8ef,
+      letterSpacing: 1.6,
+    },
     counterValue: {
+      fontFamily: DISPLAY_FONT,
+      fontSize: 21,
+      fontWeight: 'bold',
+      fill: 0xfff1d0,
+      dropShadow: {
+        color: 0x090414,
+        alpha: 0.7,
+        blur: 2,
+        distance: 2,
+        angle: Math.PI / 2,
+      },
+      padding: 4,
+    },
+    timerValue: {
       fontFamily: DISPLAY_FONT,
       fontSize: 21,
       fontWeight: 'bold',
@@ -78,24 +99,9 @@ export const halloweenHud: HudTheme = {
       fill: 0xf1e8ff,
       letterSpacing: 0.4,
     },
-    toast: {
+    overlayTitle: {
       fontFamily: TITLE_FONT,
-      fontSize: 23,
-      fontWeight: 'bold',
-      fill: 0xfff0b8,
-      stroke: { color: 0x261345, width: 4 },
-      dropShadow: {
-        color: 0x070312,
-        alpha: 0.65,
-        blur: 3,
-        distance: 2,
-        angle: Math.PI / 2,
-      },
-      padding: 8,
-    },
-    winTitle: {
-      fontFamily: TITLE_FONT,
-      fontSize: 46,
+      fontSize: 38,
       fontWeight: 'bold',
       fill: 0xffe9a8,
       letterSpacing: 1.5,
@@ -109,13 +115,13 @@ export const halloweenHud: HudTheme = {
       },
       padding: 12,
     },
-    winSubtitle: {
+    overlaySubtitle: {
       fontFamily: DISPLAY_FONT,
       fontSize: 20,
       fontWeight: 'bold',
       fill: 0xf4eaff,
     },
-    winPrompt: {
+    overlayPrompt: {
       fontFamily: DISPLAY_FONT,
       fontSize: 18,
       fontWeight: 'bold',

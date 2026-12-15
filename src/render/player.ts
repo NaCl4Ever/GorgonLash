@@ -33,10 +33,11 @@ export function createPlayerView(art: PlayerArt): PlayerView {
       shadow.position.set(centerX, player.y + PLAYER_HEIGHT + 2);
       shadow.alpha = grounded ? 0.34 + 0.04 * Math.sin(state.time * 3.2) : 0;
 
-      let spriteY = centerY + (grounded ? Math.sin(state.time * 3.2) * 1.8 : 0);
+      const spriteY =
+        centerY + (grounded ? Math.sin(state.time * 3.2) * 1.8 : 0);
       let scaleMulX = 1;
       let scaleMulY = 1;
-      let rotation = clamp(player.vx / MOVE_SPEED, -1, 1) * 0.14;
+      const rotation = clamp(player.vx / MOVE_SPEED, -1, 1) * 0.14;
 
       if (!grounded && isPlaying) {
         const vyRatio = clamp(player.vy / 900, -0.25, 0.25);
@@ -59,16 +60,6 @@ export function createPlayerView(art: PlayerArt): PlayerView {
       if (state.respawnFlashTimer > 0) {
         const progress = 1 - state.respawnFlashTimer / RESPAWN_FLASH_TIME;
         alpha = 0.3 + 0.7 * progress;
-      }
-
-      if (state.status === 'won') {
-        const winProgress = clamp(state.winTimer / 0.8, 0, 1);
-        spriteY -= winProgress * 38;
-        alpha = Math.min(alpha, Math.max(0, 1 - winProgress * 1.15));
-        rotation += Math.sin(state.time * 9) * 0.05 * winProgress;
-        const pop = 1 + 0.12 * Math.sin(winProgress * Math.PI);
-        scaleMulX *= pop;
-        scaleMulY *= pop;
       }
 
       sprite.position.set(centerX, spriteY);
