@@ -46,11 +46,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-function moveToward(
-  current: number,
-  target: number,
-  maxDelta: number
-): number {
+function moveToward(current: number, target: number, maxDelta: number): number {
   if (current < target) {
     return Math.min(current + maxDelta, target);
   }

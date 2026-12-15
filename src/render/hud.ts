@@ -239,12 +239,7 @@ export function createHudView(totalCandies: number): HudView {
   });
   winPrompt.position.set(0, 64);
 
-  winPanel.addChild(
-    panelBackground,
-    winTitle,
-    winSubtitle,
-    winPrompt
-  );
+  winPanel.addChild(panelBackground, winTitle, winSubtitle, winPrompt);
   overlay.addChild(dim, winPanel);
 
   container.addChild(hintBar, title, subtitle, counter, toast, overlay);
@@ -269,9 +264,7 @@ export function createHudView(totalCandies: number): HudView {
       counterValue.text = `${count} / ${totalCandies}`;
       const sinceCollect = state.time - lastCollectTime;
       const collectPulse =
-        sinceCollect >= 0 && sinceCollect < 0.28
-          ? 1 - sinceCollect / 0.28
-          : 0;
+        sinceCollect >= 0 && sinceCollect < 0.28 ? 1 - sinceCollect / 0.28 : 0;
       counter.scale.set(1 + 0.12 * easeOutCubic(collectPulse));
 
       if (toastStart === null) {

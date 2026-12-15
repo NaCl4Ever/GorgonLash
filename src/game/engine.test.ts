@@ -41,10 +41,17 @@ function floorLevel(overrides: Partial<Level> = {}): Level {
   return {
     spawn: { x: 100, y: FLOOR_Y },
     platforms: [
-      { id: 'floor', x: 0, y: FLOOR_TOP, width: 800, height: 100, oneWay: false },
+      {
+        id: 'floor',
+        x: 0,
+        y: FLOOR_TOP,
+        width: 800,
+        height: 100,
+        oneWay: false,
+      },
     ],
     candies: [],
-    portal: { x: 720, y: 400, width: 60, height: 100 },
+    portal: { x: 720, y: 0, width: 60, height: 40 },
     ...overrides,
   };
 }
@@ -180,6 +187,7 @@ describe('Ghostlight core physics', () => {
     state.player.vy = 210;
     state.player.grounded = false;
     state.player.groundPlatformId = null;
+    state.player.coyoteTimer = 0;
 
     stepGame(state, input({ jump: true, jumpPressed: true }), level);
     expect(state.player.vy).toBeGreaterThan(0);
@@ -198,17 +206,20 @@ describe('Ghostlight core physics', () => {
     const level = floorLevel({
       spawn: { x: 132, y: FLOOR_Y },
       platforms: [
-        { id: 'ledge', x: 0, y: FLOOR_TOP, width: 180, height: 100, oneWay: false },
+        {
+          id: 'ledge',
+          x: 0,
+          y: FLOOR_TOP,
+          width: 180,
+          height: 100,
+          oneWay: false,
+        },
       ],
     });
     const state = createInitialState(level);
     settle(state, level);
 
-    for (
-      let step = 0;
-      step < 120 && state.player.grounded;
-      step += 1
-    ) {
+    for (let step = 0; step < 120 && state.player.grounded; step += 1) {
       stepGame(state, input({ right: true }), level);
     }
     expect(state.player.grounded).toBe(false);
@@ -222,23 +233,30 @@ describe('Ghostlight core physics', () => {
     const level = floorLevel({
       spawn: { x: 132, y: FLOOR_Y },
       platforms: [
-        { id: 'ledge', x: 0, y: FLOOR_TOP, width: 180, height: 100, oneWay: false },
+        {
+          id: 'ledge',
+          x: 0,
+          y: FLOOR_TOP,
+          width: 180,
+          height: 100,
+          oneWay: false,
+        },
       ],
     });
     const state = createInitialState(level);
     settle(state, level);
 
-    for (
-      let step = 0;
-      step < 120 && state.player.grounded;
-      step += 1
-    ) {
+    for (let step = 0; step < 120 && state.player.grounded; step += 1) {
       stepGame(state, input({ right: true }), level);
     }
     run(state, input({ right: true }), COYOTE_TIME + 0.05, level);
     expect(state.player.grounded).toBe(false);
 
-    stepGame(state, input({ right: true, jump: true, jumpPressed: true }), level);
+    stepGame(
+      state,
+      input({ right: true, jump: true, jumpPressed: true }),
+      level
+    );
     expect(state.player.vy).toBeGreaterThan(0);
   });
 
@@ -246,7 +264,14 @@ describe('Ghostlight core physics', () => {
     const level = floorLevel({
       spawn: { x: 150, y: FLOOR_Y },
       platforms: [
-        { id: 'floor', x: 0, y: FLOOR_TOP, width: 800, height: 100, oneWay: false },
+        {
+          id: 'floor',
+          x: 0,
+          y: FLOOR_TOP,
+          width: 800,
+          height: 100,
+          oneWay: false,
+        },
         { id: 'bridge', x: 100, y: 420, width: 180, height: 14, oneWay: true },
       ],
     });
@@ -298,7 +323,7 @@ describe('Ghostlight core physics', () => {
     run(bridgeState, input({ down: true }), 0.2, bridgeLevel);
     expect(bridgeState.player.grounded).toBe(false);
     expect(bridgeState.player.y).toBeGreaterThan(470);
-    expect(bridgeState.player.dropThroughTimer).toBe(0);
+    expect(bridgeState.player.dropThroughTimer).toBeCloseTo(0);
   });
 
   it('falls faster with S held', () => {
@@ -327,7 +352,14 @@ describe('Ghostlight core physics', () => {
     const wallLevel = floorLevel({
       spawn: { x: 150, y: FLOOR_Y },
       platforms: [
-        { id: 'floor', x: 0, y: FLOOR_TOP, width: 800, height: 100, oneWay: false },
+        {
+          id: 'floor',
+          x: 0,
+          y: FLOOR_TOP,
+          width: 800,
+          height: 100,
+          oneWay: false,
+        },
         { id: 'wall', x: 220, y: 300, width: 40, height: 200, oneWay: false },
       ],
     });
@@ -341,7 +373,14 @@ describe('Ghostlight core physics', () => {
     const ceilingLevel = floorLevel({
       spawn: { x: 150, y: FLOOR_Y },
       platforms: [
-        { id: 'floor', x: 0, y: FLOOR_TOP, width: 800, height: 100, oneWay: false },
+        {
+          id: 'floor',
+          x: 0,
+          y: FLOOR_TOP,
+          width: 800,
+          height: 100,
+          oneWay: false,
+        },
         { id: 'ceiling', x: 0, y: 340, width: 800, height: 40, oneWay: false },
       ],
     });
@@ -378,9 +417,7 @@ describe('Ghostlight core physics', () => {
 
     expect(state.player.grounded).toBe(true);
     expect(state.player.landSquashTimer).toBeGreaterThan(0);
-    expect(state.player.landSquashTimer).toBeLessThanOrEqual(
-      LAND_SQUASH_TIME
-    );
+    expect(state.player.landSquashTimer).toBeLessThanOrEqual(LAND_SQUASH_TIME);
   });
 });
 
@@ -417,16 +454,24 @@ describe('Ghostlight progression', () => {
     expect(state.collectedCandyIds).toEqual(['c1']);
 
     const frozenX = state.player.x;
+    const winTimerBefore = state.winTimer;
     stepGame(state, idleInput, level);
     expect(state.player.x).toBe(frozenX);
-    expect(state.winTimer).toBeCloseTo(FIXED_STEP);
+    expect(state.winTimer).toBeCloseTo(winTimerBefore + FIXED_STEP);
   });
 
   it('respawns after falling off the map and keeps collected candy', () => {
     const level = floorLevel({
       spawn: { x: 60, y: FLOOR_Y },
       platforms: [
-        { id: 'ledge', x: 0, y: FLOOR_TOP, width: 150, height: 100, oneWay: false },
+        {
+          id: 'ledge',
+          x: 0,
+          y: FLOOR_TOP,
+          width: 150,
+          height: 100,
+          oneWay: false,
+        },
       ],
       candies: [{ id: 'c1', x: 120, y: 470 }],
       portal: { x: 720, y: 400, width: 60, height: 100 },

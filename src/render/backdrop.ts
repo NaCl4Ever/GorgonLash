@@ -129,9 +129,21 @@ function drawRoundTombstone(
     .lineTo(x + radius, baseY)
     .closePath()
     .fill(color)
-    .roundRect(x - radius * 0.28, top + radius * 0.9, radius * 0.56, height * 0.14, 1.5)
+    .roundRect(
+      x - radius * 0.28,
+      top + radius * 0.9,
+      radius * 0.56,
+      height * 0.14,
+      1.5
+    )
     .fill({ color: highlight, alpha: 0.7 })
-    .roundRect(x - radius * 0.45, top + radius * 1.4, radius * 0.9, height * 0.09, 1.5)
+    .roundRect(
+      x - radius * 0.45,
+      top + radius * 1.4,
+      radius * 0.9,
+      height * 0.09,
+      1.5
+    )
     .fill({ color: highlight, alpha: 0.5 });
 }
 
@@ -190,7 +202,13 @@ export function createBackdrop(): BackdropView {
   ];
   for (const definition of twinkleDefs) {
     const graphic = new Graphics()
-      .star(definition.x, definition.y, 4, definition.size, definition.size * 0.26)
+      .star(
+        definition.x,
+        definition.y,
+        4,
+        definition.size,
+        definition.size * 0.26
+      )
       .fill(0xfff1b8);
     container.addChild(graphic);
     twinkles.push({
@@ -307,10 +325,46 @@ export function createBackdrop(): BackdropView {
 
   const fogLayers: FogLayer[] = [];
   const fogDefs = [
-    { x: 150, y: 527, width: 280, height: 30, alpha: 0.07, amplitude: 34, speed: 0.22, phase: 0.3 },
-    { x: 610, y: 520, width: 270, height: 26, alpha: 0.055, amplitude: 42, speed: 0.18, phase: 2.4 },
-    { x: 360, y: 338, width: 230, height: 20, alpha: 0.04, amplitude: 30, speed: 0.26, phase: 4.2 },
-    { x: 690, y: 256, width: 190, height: 15, alpha: 0.035, amplitude: 24, speed: 0.3, phase: 1.4 },
+    {
+      x: 150,
+      y: 527,
+      width: 280,
+      height: 30,
+      alpha: 0.07,
+      amplitude: 34,
+      speed: 0.22,
+      phase: 0.3,
+    },
+    {
+      x: 610,
+      y: 520,
+      width: 270,
+      height: 26,
+      alpha: 0.055,
+      amplitude: 42,
+      speed: 0.18,
+      phase: 2.4,
+    },
+    {
+      x: 360,
+      y: 338,
+      width: 230,
+      height: 20,
+      alpha: 0.04,
+      amplitude: 30,
+      speed: 0.26,
+      phase: 4.2,
+    },
+    {
+      x: 690,
+      y: 256,
+      width: 190,
+      height: 15,
+      alpha: 0.035,
+      amplitude: 24,
+      speed: 0.3,
+      phase: 1.4,
+    },
   ];
   for (const definition of fogDefs) {
     const graphic = createFogBlob(
@@ -337,7 +391,8 @@ export function createBackdrop(): BackdropView {
 
       for (const twinkle of twinkles) {
         twinkle.graphic.alpha =
-          0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * twinkle.speed + twinkle.phase));
+          0.35 +
+          0.65 * (0.5 + 0.5 * Math.sin(time * twinkle.speed + twinkle.phase));
       }
 
       for (const layer of fogLayers) {
@@ -347,7 +402,8 @@ export function createBackdrop(): BackdropView {
       }
 
       for (const bat of bats) {
-        bat.graphic.x = bat.baseX + Math.sin(time * bat.speed + bat.phase) * bat.range;
+        bat.graphic.x =
+          bat.baseX + Math.sin(time * bat.speed + bat.phase) * bat.range;
         bat.graphic.y =
           bat.baseY + Math.cos(time * bat.speed * 1.4 + bat.phase) * 10;
         const flap = 0.55 + 0.45 * Math.abs(Math.sin(time * 8 + bat.phase));

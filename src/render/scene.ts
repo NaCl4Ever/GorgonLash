@@ -12,9 +12,7 @@ import {
 } from './entities';
 import { createHudView } from './hud';
 
-const PARTICLE_COLORS = [
-  0xffe08a, 0xff9bd2, 0x8cf0ff, 0xc39bff, 0xfff3d6,
-];
+const PARTICLE_COLORS = [0xffe08a, 0xff9bd2, 0x8cf0ff, 0xc39bff, 0xfff3d6];
 const PARTICLE_GRAVITY = 320;
 
 interface Particle {
@@ -170,7 +168,12 @@ export function createGameScene(
             view.baseX,
             view.baseY,
             12,
-            [view.palette.main, view.palette.light, view.palette.glow, 0xfff3d6],
+            [
+              view.palette.main,
+              view.palette.light,
+              view.palette.glow,
+              0xfff3d6,
+            ],
             120,
             3.1,
             0.5

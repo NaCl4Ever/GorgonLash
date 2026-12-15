@@ -1,4 +1,10 @@
-import { Container, FillGradient, Graphics, Sprite, type Texture } from 'pixi.js';
+import {
+  Container,
+  FillGradient,
+  Graphics,
+  Sprite,
+  type Texture,
+} from 'pixi.js';
 import {
   LAND_SQUASH_TIME,
   MOVE_SPEED,
@@ -68,12 +74,9 @@ export function createGhostView(texture: Texture): GhostView {
       const grounded = player.grounded && isPlaying;
 
       shadow.position.set(centerX, player.y + PLAYER_HEIGHT + 2);
-      shadow.alpha = grounded
-        ? 0.34 + 0.04 * Math.sin(state.time * 3.2)
-        : 0;
+      shadow.alpha = grounded ? 0.34 + 0.04 * Math.sin(state.time * 3.2) : 0;
 
-      let spriteY =
-        centerY + (grounded ? Math.sin(state.time * 3.2) * 1.8 : 0);
+      let spriteY = centerY + (grounded ? Math.sin(state.time * 3.2) * 1.8 : 0);
       let scaleMulX = 1;
       let scaleMulY = 1;
       let rotation = clamp(player.vx / MOVE_SPEED, -1, 1) * 0.14;
@@ -148,18 +151,12 @@ function drawGroundPlatform(graphic: Graphics, platform: Platform): void {
 
   graphic.rect(x, y, width, 9).fill(0x6f4f9b);
   graphic.rect(x, y, width, 3).fill(0xa586d6);
-  graphic
-    .rect(x, y + 9, width, 3)
-    .fill({ color: 0x4b3370, alpha: 0.8 });
+  graphic.rect(x, y + 9, width, 3).fill({ color: 0x4b3370, alpha: 0.8 });
 
   const tuftXs = [x + width * 0.18, x + width * 0.62, x + width * 0.86];
   for (const tuftX of tuftXs) {
-    graphic
-      .poly([tuftX - 5, y, tuftX - 2, y - 6, tuftX, y])
-      .fill(0x4d9c8d);
-    graphic
-      .poly([tuftX, y, tuftX + 3, y - 8, tuftX + 6, y])
-      .fill(0x63b7a0);
+    graphic.poly([tuftX - 5, y, tuftX - 2, y - 6, tuftX, y]).fill(0x4d9c8d);
+    graphic.poly([tuftX, y, tuftX + 3, y - 8, tuftX + 6, y]).fill(0x63b7a0);
   }
 }
 
@@ -219,9 +216,7 @@ function createPumpkin(x: number, y: number, scale: number): Container {
   body.ellipse(-8, -15, 11, 16).fill(0xe57422);
   body.ellipse(8, -15, 11, 16).fill(0xe57422);
   body.ellipse(0, -15, 10, 16.5).fill(0xff9a3c);
-  body
-    .ellipse(0, -15, 22, 17)
-    .stroke({ width: 2, color: 0x8f3c16 });
+  body.ellipse(0, -15, 22, 17).stroke({ width: 2, color: 0x8f3c16 });
   body
     .roundRect(-4, -36, 8, 12, 3)
     .fill(0x4c7c53)
@@ -233,8 +228,8 @@ function createPumpkin(x: number, y: number, scale: number): Container {
   body.poly([-1, -14, 3, -19, 7, -14]).fill(0xffe08a);
   body
     .poly([
-      -12, -9, -8, -12, -4, -8, 0, -12, 4, -8, 8, -12, 13, -9, 10, -3, 6,
-      0, 2, -4, -2, 0, -6, -4, -10, -4,
+      -12, -9, -8, -12, -4, -8, 0, -12, 4, -8, 8, -12, 13, -9, 10, -3, 6, 0, 2,
+      -4, -2, 0, -6, -4, -10, -4,
     ])
     .fill(0xffe08a);
 
@@ -371,9 +366,7 @@ export function createPortalView(portal: Rect): PortalView {
 
   container.addChild(frame);
 
-  const keystone = new Graphics()
-    .star(0, top - 3, 4, 7.5, 2.5)
-    .fill(0xffd27a);
+  const keystone = new Graphics().star(0, top - 3, 4, 7.5, 2.5).fill(0xffd27a);
   container.addChild(keystone);
 
   const swirl = new Container();

@@ -47,10 +47,7 @@ function sendKey(
   repeat = false
 ): ReturnType<typeof vi.fn> {
   const preventDefault = vi.fn();
-  target.dispatch(
-    type,
-    { code, repeat, preventDefault } as unknown as Event
-  );
+  target.dispatch(type, { code, repeat, preventDefault } as unknown as Event);
   return preventDefault;
 }
 
