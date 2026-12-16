@@ -80,27 +80,28 @@ Physics constraints use Rigby2D's physics constraint type with:
 
 Slots define the draw order from back to front. Each slot is attached to a bone and shows one attachment at a time.
 
-| Slot Name    | Bone                | Z-Order | Description                          |
-| ------------ | ------------------- | ------- | ------------------------------------ |
-| `cape`       | `capeRoot`          | 0       | Cape/cloak (back layer)              |
-| `hairBack`   | `head`              | 5       | Long hair back layer                 |
-| `body`       | `torso`             | 10      | Base body (skin, torso, limbs)       |
-| `underLower` | `hip`               | 18      | Undergarment bottom (drawers, hose)  |
-| `lowerBody`  | `hip`               | 20      | Lower body garment (trousers, skirt) |
-| `shoes`      | `foot.L` / `foot.R` | 25      | Footwear                             |
-| `underUpper` | `chest`             | 28      | Undergarment top (chemise, shift)    |
-| `upperBody`  | `chest`             | 30      | Upper body garment (tunic, vestment) |
-| `hands`      | `hand.L` / `hand.R` | 35      | Gloves, gauntlets                    |
-| `hairFront`  | `head`              | 40      | Hair front layer, bangs              |
-| `head`       | `head`              | 45      | Headwear (circlet, crown, hood)      |
-| `face`       | `head`              | 50      | Face overlays (makeup, scars)        |
+| Slot Name        | Bone    | Z-Order | Description                          |
+| ---------------- | ------- | ------- | ------------------------------------ |
+| `accessoryBack`  | `chest` | 0       | Back accessories (cape, mantle)      |
+| `hairBack`       | `head`  | 5       | Long hair back layer                 |
+| `body`           | `torso` | 10      | Base body (skin, torso, limbs)       |
+| `lowerBody`      | `hip`   | 20      | Lower body garment (trousers, skirt) |
+| `shoes`          | `footL` | 25      | Footwear                             |
+| `upperBody`      | `chest` | 30      | Upper body garment (tunic, vestment) |
+| `accessoryHands` | `handL` | 35      | Hand accessories (gloves)            |
+| `hairFront`      | `head`  | 40      | Hair front layer, bangs              |
+| `face`           | `head`  | 45      | Face shape overlay                   |
+| `makeup`         | `head`  | 50      | Makeup overlay (eye shadow, lip)     |
+| `accessoryHead`  | `head`  | 55      | Head accessories (circlet, crown)    |
 
 ### Slot Notes
 
 - Slots are drawn in order (lowest Z first)
 - Multiple attachments can share a slot (via skins)
 - Empty slots (attachment = null) are not drawn
-- Physics chains (hair, cape) are separate bones but use the same slots
+- Physics chains (hair) are separate bones but use the same slots
+- Coverage logic: `underUpper` is hidden when `upperBody` is equipped, `underLower` is hidden when `lowerBody` is equipped
+- Accessories route to specific slots based on item type (e.g., cape → `accessoryBack`, gloves → `accessoryHands`)
 
 ## Skins
 
@@ -221,15 +222,56 @@ Sockets use `attachToBone(name, child, { rotate: true, scale: true })` to make d
 
 ## Attachment Naming
 
-Attachments are named by their wardrobe item ID:
+Attachments are named by their wardrobe item ID or trait component:
+
+### Base Bodies
 
 - `body-base`: Base body attachment (warm skin tone)
 - `body-umber`: Base body attachment (umber skin tone)
-- `tunic-linen`: Linen tunic attachment
-- `vestment-gold`: Gilded vestment attachment
+- `body-masc`: Masculine silhouette
+- `body-andro-masc`: Androgynous-masculine silhouette
+- `body-andro-fem`: Androgynous-feminine silhouette
+- `body-fem`: Feminine silhouette
+
+### Face & Makeup
+
+- `face-angular`: Angular jaw, thick brows
+- `face-balanced`: Oval jaw, medium brows
+- `face-soft`: Soft jaw, arched brows
+- `makeup-subtle`: Subtle eye shadow, lip tint
+- `makeup-full`: Full eye shadow, blush, lip color
+
+### Hair
+
+- `hair-short`: Short hair style
 - `hair-long-back`: Long hair back layer
 - `hair-long-front`: Long hair front layer
-- `circlet-gold`: Gilded circlet
+
+### Garments
+
+- `chemise-linen`: Linen chemise (undergarment)
+- `shift-rose`: Rose shift (undergarment)
+- `tunic-linen`: Linen tunic
+- `vestment-gold`: Gilded vestment
+- `vestment-celestial`: Celestial vestment (legendary)
+- `trousers-wool`: Wool trousers
+- `trousers-slate`: Slate trousers
+- `drawers-linen`: Linen drawers (undergarment)
+- `hose-wool`: Wool hose (undergarment)
+
+### Shoes
+
+- `sandals-straw`: Straw sandals
+- `boots-pilgrim`: Pilgrim boots
+- `boots-aurora`: Aurora boots (legendary)
+
+### Accessories
+
+- `cape-rose`: Rose cape (accessoryBack)
+- `mantle-aurora`: Aurora mantle (accessoryBack, legendary)
+- `gloves-linen`: Linen gloves (accessoryHands)
+- `circlet-gold`: Gilded circlet (accessoryHead)
+- `crown-starlight`: Starlight crown (accessoryHead, legendary)
 
 Attachment names match the existing wardrobe asset names for consistency.
 

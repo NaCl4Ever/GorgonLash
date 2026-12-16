@@ -7,8 +7,8 @@ describe('getRequestedThemeId', () => {
   });
 
   it('falls back to the default theme', () => {
-    expect(getRequestedThemeId('')).toBe('vestments');
-    expect(getRequestedThemeId('?theme=')).toBe('vestments');
-    expect(getRequestedThemeId('?theme=%20%20')).toBe('vestments');
+    expect(getRequestedThemeId('')).toBe('storybook');
+    expect(getRequestedThemeId('?theme=')).toBe('storybook');
+    expect(getRequestedThemeId('?theme=%20%20')).toBe('storybook');
   });
 });

@@ -18,27 +18,53 @@ import { resolveTraits, bodySkinName, traitSkinNames } from './traits';
 // Slot name → slot index mapping for the hero fixture.
 // This must match the slots array in hero.json.
 const SLOT_INDICES: Record<string, number> = {
-  hairBack: 0,
-  body: 1,
-  lowerBody: 2,
-  shoes: 3,
-  upperBody: 4,
-  hairFront: 5,
+  accessoryBack: 0,
+  hairBack: 1,
+  body: 2,
+  lowerBody: 3,
+  shoes: 4,
+  upperBody: 5,
+  accessoryHands: 6,
+  hairFront: 7,
+  face: 8,
+  makeup: 9,
+  accessoryHead: 10,
 };
 
 // Wardrobe item ID → attachment name(s).
-// For Phase 2, most items map 1:1. hair-long is special (two attachments).
+// Maps each wardrobe item to its corresponding skeleton attachment(s).
 const WARDROBE_TO_ATTACHMENT: Record<string, string | string[]> = {
-  'body-base': 'body-masc', // overridden by traits
-  'body-umber': 'body-masc', // Phase 2: treat as same
+  // Base bodies (overridden by traits, but mapped for completeness)
+  'body-base': 'body-base',
+  'body-umber': 'body-umber',
+  // Upper body garments
+  'chemise-linen': 'chemise-linen',
+  'shift-rose': 'shift-rose',
   'tunic-linen': 'tunic-linen',
+  'vestment-gold': 'vestment-gold',
+  'vestment-celestial': 'vestment-celestial',
+  // Lower body garments
   'trousers-wool': 'trousers-wool',
+  'trousers-slate': 'trousers-slate',
+  'drawers-linen': 'drawers-linen',
+  'hose-wool': 'hose-wool',
+  // Shoes
   'sandals-straw': 'sandals-straw',
+  'boots-pilgrim': 'boots-pilgrim',
+  'boots-aurora': 'boots-aurora',
+  // Hair (hair-long occupies both hairBack and hairFront slots)
   'hair-short': 'hair-short',
   'hair-long': ['hair-long-back', 'hair-long-front'],
+  // Accessories
+  'cape-rose': 'cape-rose',
+  'mantle-aurora': 'mantle-aurora',
+  'circlet-gold': 'circlet-gold',
+  'crown-starlight': 'crown-starlight',
+  'gloves-linen': 'gloves-linen',
 };
 
 // Wardrobe slot → rig slot(s) mapping.
+// Most slots map 1:1, but some wardrobe items need special handling.
 const WARDROBE_SLOT_TO_RIG_SLOTS: Record<string, string[]> = {
   base: ['body'],
   head: ['hairBack', 'hairFront'], // hair can occupy both
@@ -47,7 +73,17 @@ const WARDROBE_SLOT_TO_RIG_SLOTS: Record<string, string[]> = {
   underLower: ['lowerBody'],
   lowerBody: ['lowerBody'],
   shoes: ['shoes'],
-  accessory: [], // Phase 2: no accessory slots
+  accessory: ['accessoryBack', 'accessoryHands', 'accessoryHead'], // accessories can go to multiple slots
+};
+
+// Specific accessory items → rig slot mapping.
+// This overrides the generic 'accessory' slot mapping for specific items.
+const ACCESSORY_TO_RIG_SLOT: Record<string, string> = {
+  'cape-rose': 'accessoryBack',
+  'mantle-aurora': 'accessoryBack',
+  'gloves-linen': 'accessoryHands',
+  'circlet-gold': 'accessoryHead',
+  'crown-starlight': 'accessoryHead',
 };
 
 // Internal pose shape (not in public d.ts)
@@ -97,13 +133,36 @@ export function createCharacterRig(
   function applyWardrobe(outfit: OutfitState): void {
     // Reset all wardrobe slots to null (empty)
     for (const slotName of Object.keys(SLOT_INDICES)) {
-      if (slotName === 'body') continue; // body is driven by traits
+      if (slotName === 'body' || slotName === 'face' || slotName === 'makeup') {
+        continue; // body, face, makeup are driven by traits
+      }
       setAttachment(slotName, null);
     }
 
-    // Apply equipped wardrobe items
-    for (const [wardrobeSlot, itemId] of Object.entries(outfit)) {
-      if (!itemId || wardrobeSlot === 'base') continue; // base body is trait-driven
+    // Determine which slots should be hidden due to coverage
+    const coveredSlots = new Set<keyof OutfitState>();
+    if (outfit.upperBody) coveredSlots.add('underUpper');
+    if (outfit.lowerBody) coveredSlots.add('underLower');
+
+    // Apply equipped wardrobe items in draw order (back to front)
+    // We process slots in a specific order to ensure correct layering
+    const slotOrder: Array<keyof OutfitState> = [
+      'base',
+      'head',
+      'underLower',
+      'lowerBody',
+      'shoes',
+      'underUpper',
+      'upperBody',
+      'accessory',
+    ];
+
+    for (const wardrobeSlot of slotOrder) {
+      const itemId = outfit[wardrobeSlot];
+      if (!itemId) continue;
+
+      // Skip if this slot is covered by an outer garment
+      if (coveredSlots.has(wardrobeSlot)) continue;
 
       const attachmentSpec = WARDROBE_TO_ATTACHMENT[itemId];
       if (!attachmentSpec) continue;
@@ -120,7 +179,13 @@ export function createCharacterRig(
         }
       } else {
         // Single attachment
-        const rigSlot = rigSlots[0];
+        let rigSlot = rigSlots[0];
+
+        // Special handling for accessories
+        if (wardrobeSlot === 'accessory') {
+          rigSlot = ACCESSORY_TO_RIG_SLOT[itemId] || rigSlot;
+        }
+
         if (rigSlot) {
           setAttachment(rigSlot, attachmentSpec);
         }
@@ -129,21 +194,60 @@ export function createCharacterRig(
   }
 
   function applyTraits(femPercent: number): void {
-    // Phase 2: simple binary trait (masc vs fem body)
-    // Future: use resolveTraits(femPercent) for fine-grained control
+    // Phase 3: full trait resolution
     const traits = resolveTraits(femPercent);
+
+    // Apply body silhouette
     const bodyAttachment =
-      traits.silhouette === 'fem' ? 'body-fem' : 'body-masc';
+      traits.silhouette === 'fem'
+        ? 'body-fem'
+        : traits.silhouette === 'andro-fem'
+          ? 'body-andro-fem'
+          : traits.silhouette === 'andro-masc'
+            ? 'body-andro-masc'
+            : 'body-masc';
     setAttachment('body', bodyAttachment);
+
+    // Apply face shape
+    const faceAttachment =
+      traits.face === 'soft'
+        ? 'face-soft'
+        : traits.face === 'balanced'
+          ? 'face-balanced'
+          : 'face-angular';
+    setAttachment('face', faceAttachment);
+
+    // Apply makeup (only if not 'none')
+    if (traits.makeup !== 'none') {
+      const makeupAttachment =
+        traits.makeup === 'full' ? 'makeup-full' : 'makeup-subtle';
+      setAttachment('makeup', makeupAttachment);
+    } else {
+      setAttachment('makeup', null);
+    }
   }
 
   function selectAnimation(player: PlayerState): void {
-    const { grounded, vx } = player;
+    const { grounded, vx, vy } = player;
     const moving = Math.abs(vx) > 20;
 
-    if (grounded && moving) {
+    if (!grounded) {
+      // In the air
+      if (vy < -100) {
+        // Falling fast
+        playAnimation('fall', false);
+      } else if (vy > 100) {
+        // Jumping up
+        playAnimation('jump', false);
+      } else {
+        // Gentle vertical movement, use fall animation
+        playAnimation('fall', false);
+      }
+    } else if (moving) {
+      // On ground and moving horizontally
       playAnimation('run', true);
     } else {
+      // On ground and stationary
       playAnimation('idle', true);
     }
   }

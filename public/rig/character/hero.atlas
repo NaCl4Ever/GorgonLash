@@ -1,21 +1,69 @@
 hero.png
-size: 512,512
+size: 1024,1024
 format: RGBA8888
 filter: Linear,Linear
 repeat: none
 body-masc
-  bounds: 0,0,80,120
+  bounds: 0,0,128,128
+body-andro-masc
+  bounds: 128,0,128,128
+body-andro-fem
+  bounds: 256,0,128,128
 body-fem
-  bounds: 80,0,80,120
-tunic-linen
-  bounds: 160,0,80,120
-trousers-wool
-  bounds: 240,0,80,120
-sandals-straw
-  bounds: 320,0,80,120
+  bounds: 384,0,128,128
+face-angular
+  bounds: 512,0,128,128
+face-balanced
+  bounds: 640,0,128,128
+face-soft
+  bounds: 768,0,128,128
+makeup-none
+  bounds: 896,0,128,128
+makeup-subtle
+  bounds: 0,128,128,128
+makeup-full
+  bounds: 128,128,128,128
 hair-short
-  bounds: 400,0,80,120
+  bounds: 256,128,128,128
 hair-long-back
-  bounds: 0,120,80,120
+  bounds: 384,128,128,128
 hair-long-front
-  bounds: 80,120,80,120
+  bounds: 512,128,128,128
+body-base
+  bounds: 640,128,128,128
+body-umber
+  bounds: 768,128,128,128
+chemise-linen
+  bounds: 896,128,128,128
+shift-rose
+  bounds: 0,256,128,128
+tunic-linen
+  bounds: 128,256,128,128
+vestment-gold
+  bounds: 256,256,128,128
+vestment-celestial
+  bounds: 384,256,128,128
+trousers-wool
+  bounds: 512,256,128,128
+trousers-slate
+  bounds: 640,256,128,128
+drawers-linen
+  bounds: 768,256,128,128
+hose-wool
+  bounds: 896,256,128,128
+sandals-straw
+  bounds: 0,384,128,128
+boots-pilgrim
+  bounds: 128,384,128,128
+boots-aurora
+  bounds: 256,384,128,128
+cape-rose
+  bounds: 384,384,128,128
+circlet-gold
+  bounds: 512,384,128,128
+gloves-linen
+  bounds: 640,384,128,128
+crown-starlight
+  bounds: 768,384,128,128
+mantle-aurora
+  bounds: 896,384,128,128

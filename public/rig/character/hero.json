@@ -188,6 +188,10 @@
   ],
   "slots": [
     {
+      "name": "accessoryBack",
+      "bone": "chest"
+    },
+    {
       "name": "hairBack",
       "bone": "head"
     },
@@ -209,7 +213,23 @@
       "bone": "chest"
     },
     {
+      "name": "accessoryHands",
+      "bone": "handL"
+    },
+    {
       "name": "hairFront",
+      "bone": "head"
+    },
+    {
+      "name": "face",
+      "bone": "head"
+    },
+    {
+      "name": "makeup",
+      "bone": "head"
+    },
+    {
+      "name": "accessoryHead",
       "bone": "head"
     }
   ],
@@ -221,91 +241,270 @@
           "body-masc": {
             "type": "region",
             "path": "body-masc",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "body-andro-masc": {
+            "type": "region",
+            "path": "body-andro-masc",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "body-andro-fem": {
+            "type": "region",
+            "path": "body-andro-fem",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
           },
           "body-fem": {
             "type": "region",
             "path": "body-fem",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "body-base": {
+            "type": "region",
+            "path": "body-base",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "body-umber": {
+            "type": "region",
+            "path": "body-umber",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          }
+        },
+        "face": {
+          "face-angular": {
+            "type": "region",
+            "path": "face-angular",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "face-balanced": {
+            "type": "region",
+            "path": "face-balanced",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "face-soft": {
+            "type": "region",
+            "path": "face-soft",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          }
+        },
+        "makeup": {
+          "makeup-subtle": {
+            "type": "region",
+            "path": "makeup-subtle",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "makeup-full": {
+            "type": "region",
+            "path": "makeup-full",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
           }
         },
         "hairBack": {
           "hair-long-back": {
             "type": "region",
             "path": "hair-long-back",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
-          }
-        },
-        "upperBody": {
-          "tunic-linen": {
-            "type": "region",
-            "path": "tunic-linen",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
-          }
-        },
-        "lowerBody": {
-          "trousers-wool": {
-            "type": "region",
-            "path": "trousers-wool",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
-          }
-        },
-        "shoes": {
-          "sandals-straw": {
-            "type": "region",
-            "path": "sandals-straw",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
           }
         },
         "hairFront": {
           "hair-short": {
             "type": "region",
             "path": "hair-short",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
           },
           "hair-long-front": {
             "type": "region",
             "path": "hair-long-front",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
           }
-        }
-      }
-    },
-    {
-      "name": "trait-fem",
-      "attachments": {
-        "body": {
-          "body-fem": {
+        },
+        "upperBody": {
+          "chemise-linen": {
             "type": "region",
-            "path": "body-fem",
-            "width": 80,
-            "height": 120,
-            "x": 40,
-            "y": 60
+            "path": "chemise-linen",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "shift-rose": {
+            "type": "region",
+            "path": "shift-rose",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "tunic-linen": {
+            "type": "region",
+            "path": "tunic-linen",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "vestment-gold": {
+            "type": "region",
+            "path": "vestment-gold",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "vestment-celestial": {
+            "type": "region",
+            "path": "vestment-celestial",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          }
+        },
+        "lowerBody": {
+          "trousers-wool": {
+            "type": "region",
+            "path": "trousers-wool",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "trousers-slate": {
+            "type": "region",
+            "path": "trousers-slate",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "drawers-linen": {
+            "type": "region",
+            "path": "drawers-linen",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "hose-wool": {
+            "type": "region",
+            "path": "hose-wool",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          }
+        },
+        "shoes": {
+          "sandals-straw": {
+            "type": "region",
+            "path": "sandals-straw",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "boots-pilgrim": {
+            "type": "region",
+            "path": "boots-pilgrim",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "boots-aurora": {
+            "type": "region",
+            "path": "boots-aurora",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          }
+        },
+        "accessoryBack": {
+          "cape-rose": {
+            "type": "region",
+            "path": "cape-rose",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "mantle-aurora": {
+            "type": "region",
+            "path": "mantle-aurora",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          }
+        },
+        "accessoryHead": {
+          "circlet-gold": {
+            "type": "region",
+            "path": "circlet-gold",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          },
+          "crown-starlight": {
+            "type": "region",
+            "path": "crown-starlight",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
+          }
+        },
+        "accessoryHands": {
+          "gloves-linen": {
+            "type": "region",
+            "path": "gloves-linen",
+            "width": 128,
+            "height": 128,
+            "x": 64,
+            "y": 64
           }
         }
       }
@@ -526,6 +725,239 @@
           "name": "footstep"
         }
       ]
+    },
+    "jump": {
+      "bones": {
+        "hip": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "time": 0.15,
+              "x": 0,
+              "y": 8
+            },
+            {
+              "time": 0.3,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.15,
+              "value": -8
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "thighL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.15,
+              "value": -45
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "thighR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.15,
+              "value": -45
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "calfL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.15,
+              "value": 60
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "calfR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.15,
+              "value": 60
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "upperArmL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.15,
+              "value": 90
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "upperArmR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.15,
+              "value": -90
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    "fall": {
+      "bones": {
+        "hip": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "time": 0.5,
+              "x": 0,
+              "y": -12
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.5,
+              "value": 5
+            }
+          ]
+        },
+        "thighL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.5,
+              "value": -20
+            }
+          ]
+        },
+        "thighR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.5,
+              "value": 20
+            }
+          ]
+        },
+        "calfL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.5,
+              "value": 30
+            }
+          ]
+        },
+        "calfR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.5,
+              "value": -30
+            }
+          ]
+        },
+        "upperArmL": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.5,
+              "value": 45
+            }
+          ]
+        },
+        "upperArmR": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.5,
+              "value": -45
+            }
+          ]
+        }
+      }
     }
   },
   "constraints": [

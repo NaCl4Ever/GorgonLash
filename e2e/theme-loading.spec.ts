@@ -36,7 +36,7 @@ test('shows an error for an unknown theme without requesting theme assets', asyn
   await page.goto('/?theme=missing');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Unknown theme "missing". Available themes: vestments.'
+    'Unknown theme "missing". Available themes: storybook, vestments.'
   );
   await expect(page.locator('#gameCanvas')).toBeHidden();
   expect(await page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
@@ -57,7 +57,7 @@ test('shows a visible error when a theme asset fails to load', async ({
   await page.goto('/');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Could not load theme "vestments": asset "/themes/vestments/wardrobe/body-base.svg" failed to load'
+    'Could not load theme "storybook": asset "/themes/vestments/wardrobe/body-base.svg" failed to load'
   );
   await expect(page.locator('#gameCanvas')).toBeHidden();
   expect(await page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
